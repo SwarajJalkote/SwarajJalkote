@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="230" viewBox="0 0 880 230" role="img" aria-label="Profile overview for Swaraj Jalkote">
+  <defs>
+    
+  </defs>
+
+  <rect x="0.5" y="0.5" width="879" height="229" rx="18" fill="#05060f" stroke="#1e293b"/>
+
+  <text x="36" y="52" fill="#22d3ee" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="12" font-weight="700" letter-spacing=".2em">PILOT</text>
+  <text x="36" y="104" fill="#e2e8f0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="30" font-weight="800" letter-spacing="-.02em">Swaraj Jalkote</text>
+
+  <text x="36" y="140" fill="#e2e8f0" fill-opacity=".86" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="17">Backend &amp; Distributed Systems Engineer building scalable</text><text x="36" y="164" fill="#e2e8f0" fill-opacity=".86" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="17">microservices, APIs, and Python libraries.</text>
+
+  <text x="36" y="190" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="13">India  ·  Backend &amp; Cloud  ·  24 followers  ·  18 repositories</text>
+
+  <circle cx="782" cy="123" r="64" fill="none" stroke="#22d3ee" stroke-width="4"/>
+  <circle cx="782" cy="123" r="62" fill="#0f172a"/><text x="782" y="138.4" text-anchor="middle" fill="#22d3ee" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="44" font-weight="800">SJ</text>
+</svg>

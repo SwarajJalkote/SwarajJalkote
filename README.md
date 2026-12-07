@@ -1,11 +1,18 @@
 <div align="center">
 
 <a href="https://github.com/SwarajJalkote">
-  <img src="assets/signal-run.svg" alt="Signal Run Telemetry Grid" width="100%" />
+  <img src="assets/flight-grid.svg" alt="Activity Flight Grid" width="100%" />
 </a>
 
-### Swaraj Jalkote
-**Backend & Distributed Systems Engineer** · Python · AWS · Microservices
+<br/>
+
+<img src="assets/pilot-about.svg" alt="Pilot Profile Overview" width="100%" />
+
+<br/>
+
+<img src="assets/flight-log.svg" alt="26-Week Flight Log" width="100%" />
+
+<br/>
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-%230077B5.svg?style=flat-square&logo=linkedin&logoColor=white)](https://linkedin.com/in/swaraj-jalkote)
 [![Twitter](https://img.shields.io/badge/Twitter-%231DA1F2.svg?style=flat-square&logo=twitter&logoColor=white)](https://twitter.com/JalkoteSwaraj)
@@ -50,11 +57,3 @@
 ![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=flat-square&logo=swagger&logoColor=black)
 ![Figma](https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white)
 ![Notion](https://img.shields.io/badge/Notion-000000?style=flat-square&logo=notion&logoColor=white)
-
----
-
-### 📡 Telemetry & Top Payloads
-
-<div align="center">
-  <img src="assets/telemetry.svg" alt="Language and repository telemetry" width="100%" />
-</div>

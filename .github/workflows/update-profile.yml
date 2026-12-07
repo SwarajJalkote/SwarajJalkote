@@ -1,4 +1,4 @@
-name: Update Signal Run Telemetry
+name: Update Profile Telemetry
 
 on:
   schedule:
@@ -8,14 +8,14 @@ on:
     branches:
       - main
     paths:
-      - "scripts/generate_signal_run.py"
-      - ".github/workflows/update-signal-run.yml"
+      - "scripts/generate_profile_cards.py"
+      - ".github/workflows/update-profile.yml"
 
 permissions:
   contents: write
 
 jobs:
-  update-signal-run:
+  update-profile:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,19 +26,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Generate Signal Run SVGs
+      - name: Generate profile SVGs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
           GITHUB_USERNAME: ${{ github.repository_owner }}
-        run: python3 scripts/generate_signal_run.py --out-dir assets
+        run: python3 scripts/generate_profile_cards.py --out-dir assets
 
       - name: Commit updated assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/signal-run.svg assets/telemetry.svg
+          git add assets/flight-grid.svg assets/pilot-about.svg assets/flight-log.svg
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update signal run telemetry"
+            git commit -m "chore: refresh profile telemetry"
             git push
           fi
