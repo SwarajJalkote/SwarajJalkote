@@ -138,7 +138,8 @@ Stop after each phase, run the checks and show the results.
 
 Playwright smoke tests to add along the way: no page scroll on desktop, every hotspot opens its target, hash routing, `Esc` closes the panel, timeline navigation, and a scan that fails the build if any client-name denylist entry or a phone-number pattern appears in the built output (keep the denylist itself out of the repo, for example in a CI secret or a git-ignored local file).
 
-## 13. Assumptions to confirm
-- Framework is Vite + TypeScript with no UI framework, and hosting is GitHub Pages first (decided: separate repo, GitHub free domain first).
+## 13. Confirmed decisions
+- Framework is Vite + TypeScript with no UI framework, and hosting is GitHub Pages first (separate repo, GitHub free domain first).
 - The Experience timeline starts on the newest role (Thoughtworks).
-- The nav bar height of 8.5% and all hotspot boxes are estimates and will be adjusted once the final video exists.
+- The nav bar height of 8.5% is confirmed as the starting value. It and all hotspot boxes are estimates and will be adjusted once the final video exists.
+- Certification badge images are downloaded by a script run by hand, and the result is committed.
