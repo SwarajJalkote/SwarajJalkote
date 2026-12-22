@@ -94,7 +94,7 @@ Approximate boxes in the 1365×768 master image (x1,y1 → x2,y2). Store them as
 | Audio | Has a stereo AAC track | Strip it. Use a separate jazz file with the Play/Pause button. |
 | Camera | Small drift between frames | Keep hotspot boxes a bit generous, and don't align tiny targets pixel-exactly. |
 | Cats | They move around | Use one wide cat hotspot (835–1050 × 585–680 in master coordinates). |
-| Baked-in text | Signs and chalkboard are part of the video | Check the Experience sign typo ("Expensse") in the video. If it's there, regenerate or cover it with a plate. |
+| Baked-in text | Signs and chalkboard are part of the video | Decision: fix the "Expensse" typo at the source by regenerating (below). |
 
 ### Prepare the assets
 Seamless 9 s loop (1 s crossfade of the tail into the head), no audio, plus web encodes. Tested with a static ffmpeg build: about 1.1 MB MP4 and 0.9 MB WebM, loop-seam SSIM improved to 0.969.
@@ -109,7 +109,16 @@ ffmpeg -i cafe-master-source.mp4 -an -filter_complex \
 -c:v libx264 -crf 24 -preset slow -pix_fmt yuv420p -movflags +faststart cafe-loop.mp4
 ffmpeg -i cafe-loop.mp4 -c:v libvpx-vp9 -crf 34 -b:v 0 -row-mt 1 cafe-loop.webm
 ```
-If the crossfade ghosts the cats too much, regenerate the video using the same image as both first and last frame.
+The commands above work on the current 720p video and stay as the fallback. The final video is regenerated (next section), so the crossfade should no longer be needed.
+
+### Regenerate the final video (v2)
+Fixes needed: seamless loop, 1080p, corrected text, no watermark.
+1. Fix the still first: correct the Experience sign ("Expensse" → "EXPERIENCE", complete the "Certificate" label) in `cafe-master.png` and save the result as the new master image.
+2. Generate the video from that image with the same image as both the first and the last frame, if the tool supports it. Request 1080p and a loop.
+
+> Seamless looping 10-second pixel-art animation, locked camera, no zoom, no pan. Start and end on exactly the same frame as the provided image. The bearded barista slowly pours water from the gooseneck kettle over the pour-over dripper and returns to the starting pose. Steam rises gently from the espresso machine. The calico cat sits and swishes its tail, the orange cat breathes and blinks, and both end in their starting pose. Cherry blossom petals fall slowly. Lanterns flicker softly. The record player spins. Keep all signs, the navigation bar text, the chalkboard text and the "EXPERIENCE" sign exactly as in the image, with no text changes. No audio. No watermark.
+
+3. Run the pipeline again without the crossfade: `-an`, optional `delogo`, then the MP4 and WebM encodes at 1080p (target about 3–4 MB each). Compare the last frame to the first, and the sign text in a few frames, before accepting it.
 
 ### Using it in the page
 - `<video autoplay muted loop playsinline preload="auto" poster="cafe-master.png">` with WebM first and MP4 as fallback. The poster gives an instant first paint and covers iOS Low Power Mode, where autoplay can be blocked.
@@ -117,13 +126,13 @@ If the crossfade ghosts the cats too much, regenerate the video using the same i
 - Hotspots: absolutely positioned buttons using percentages from the table in section 3, with hover outline and a pixel-font label tooltip.
 - When a tab screen opens, the video keeps playing behind it, slightly dimmed. The barista and cats stay alive.
 - `prefers-reduced-motion`: show the poster only. Offer a "Pause scene" toggle.
-- Quality: for large monitors, upscale to 1080p (for example Real-ESRGAN) or regenerate at 1080p. Keep the file under about 3 MB.
+- Quality: the final video is 1080p (decided), with a target of about 3–4 MB per encode. Until it's ready, the 720p version can stand in.
 
 ## 6. Tab screens and design language
 Every tab opens a full-screen panel over the live cafe. The panel and the nav share one visual system, taken from the image.
 
 - **Style tokens:** cream paper (nav bar and panel body), dark-wood frames and borders, teal for accents (noren, tiles), warm lantern gold for highlights, red (postbox) only for small emphasis. Sample the exact hex values from `cafe-master.png` when scaffolding and keep them in CSS variables.
-- **Font:** one pixel/bitmap font everywhere (nav, panels, labels, buttons). Candidates: Pixelify Sans or Silkscreen. Pick the one closest to the nav text in the image. Body text must stay readable (about 16 px or larger).
+- **Font:** Silkscreen everywhere (nav, panels, labels, buttons), as decided. It is built on an 8 px grid, so use sizes that are multiples of 8 (8, 16, 24) to keep it crisp, keep paragraphs short, and use letter-spacing and line-height generously. If long text turns out hard to read, we revisit the body font only.
 - **Components:** wooden tab buttons with an active state, cream cards with a dark-wood border and hard pixel shadow, chalkboard-style blocks for skills, small pixel icons. No smooth gradients or rounded modern UI.
 - **Behavior:** open with a short slide/fade, Esc or a close button returns to the cafe, tabs switch in place, URL hash per tab (`#experience`) so the browser back button and shared links work. The page itself never scrolls. Long content scrolls inside the panel.
 
@@ -145,13 +154,24 @@ Every tab opens a full-screen panel over the live cafe. The panel and the nav sh
 
 ### Certifications
 - Lives in the Skills tab as a sub-section, and the framed certificate on the wall deep-links to it (`#skills/certifications`).
-- Data per certificate in `content.json`:
+- Source: the public Credly profile `https://www.credly.com/users/swaraj-jalkote.8e293837/badges/credly`. Its public JSON (`.../badges.json`) currently returns four badges, all issued by Anthropic:
+
+  | Badge | Issued | Expires |
+  |---|---|---|
+  | Claude Certified Architect - Professional | 2026-11-01 | 2027-11-01 |
+  | Claude Certified Architect - Foundations | 2026-11-14 | 2027-11-14 |
+  | Claude Certified Developer - Foundations | 2026-11-15 | 2027-11-15 |
+  | Claude Certified Developer - Professional | 2026-12-19 | 2027-12-19 |
+
+  The CV says three Anthropic certifications, so the CV can be updated to four.
+- A build-time script (for example `scripts/fetch-credly.mjs`) reads that JSON and writes the certification entries and downloads the badge images into the site's assets. Badge images are served locally rather than hotlinked, and no request to Credly is needed at page load. Each entry:
   ```json
-  { "name": "AWS Certified Cloud Practitioner", "issuer": "AWS", "issued": "2022-10-15",
-    "verifyUrl": "https://www.credly.com/badges/<id>", "badgeImage": "assets/badges/<file>.png" }
+  { "name": "Claude Certified Architect - Professional", "issuer": "Anthropic",
+    "issued": "2026-11-01", "expires": "2027-11-01",
+    "verifyUrl": "https://www.credly.com/badges/<id>/public_url", "badgeImage": "assets/badges/<id>.png" }
   ```
-- Show each badge image in a pixel-framed card with a "Verify" link to Credly, so the cards match the design. Use Credly's iframe embed only if you prefer it, since it won't match the pixel style.
-- Only certificates with a link go in. Planned: AWS Cloud Practitioner, Certified API Designer, three Anthropic Claude certifications.
+- Each badge image appears in a pixel-framed card with a "Verify" link, so the cards match the design (Credly's iframe embed wouldn't).
+- AWS Cloud Practitioner and the Certified API Designer are not on the Credly profile. Add them with their own verify links, or leave them out.
 
 ## 7. Image-generation prompts
 
@@ -175,14 +195,20 @@ Use `cafe-master.png` as the first frame and ask for one region at a time, with 
 - **Ambience:** "Seamless loop, locked camera, cherry blossom petals falling slowly, lanterns flicker softly, the record player spins, nothing else moves."
 - Export on a flat or transparent background if the model allows it, otherwise crop to the region boxes above.
 
-## 8. Open questions
+## 8. Decisions and open questions
+
+### Decided
+- Regenerate the video with the same first and last frame (no crossfade).
+- Final video at 1080p.
+- Font: Silkscreen.
+- Fix the "Experience" sign typo in the image and regenerate.
+- Certifications come from the public Credly profile, fetched at build time.
+- Jazz: royalty-free track. Candidates are Pixabay Music or the Free Music Archive. Choose one when scaffolding and record its license and any required attribution in the repo.
+
+### Still open
 - Personal or open-source projects to feature (the CV lists work highlights only)?
 - Preferred links: GitHub, LinkedIn, email, resume PDF.
 - Barista: resemble the owner or a generic character?
 - Are the employer and client metrics cleared for public display?
 - Two CV entries are truncated (MontyCloud Pod Clusters 1 and 2, and T-M Extn 2). Provide the full text.
-- Jazz track source: your own pick or a royalty-free library? (The video's own audio is stripped.)
-- Certifications: the Credly badge URLs or IDs and badge images for each certificate you want to link.
-- Should the video be regenerated with a matching first and last frame, to avoid the crossfade ghosting?
-- Is 720p acceptable, or should it be upscaled or regenerated at 1080p?
-- Which pixel font matches the nav text best (Pixelify Sans or Silkscreen)?
+- AWS Cloud Practitioner and Certified API Designer: verify links, or leave them out?
