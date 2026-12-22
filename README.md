@@ -26,11 +26,11 @@
 
 ### 🛰️ Mission Brief
 <!-- ACTIVE_BUILD:START -->
-- 🔭 **Building:** Scalable backend applications, high-performing microservices, Python libraries, and personal apps like [PinDrop](https://github.com/SwarajJalkote/PinDrop)
+- 🔭 **Building:** Scalable backend applications, high-performing microservices, and Python libraries
 <!-- ACTIVE_BUILD:END -->
 - 👯 **Collaborating on:** Backend & middleware systems, microservices architecture, and open-source libraries
 <!-- EXPLORING:START -->
-- 🌱 **Exploring:** Apache Kafka, FastAPI, MongoDB, Redis, GraphQL, and deeper AWS cloud patterns
+- 🌱 **Exploring:** Apache Kafka, FastAPI, MongoDB, Redis, GraphQL, and deeper AWS cloud patterns · Recently using: Python
 <!-- EXPLORING:END -->
 - 💬 **Ask me about:** Python, AWS (Lambda, ECS Fargate), PostgreSQL, API development, Protocol Buffers & file processing
 - ⚡ **Off duty:** Gaming 🎮
