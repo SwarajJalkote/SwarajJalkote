@@ -136,6 +136,9 @@ Every tab opens a full-screen panel over the live cafe. The panel and the nav sh
 - **Components:** wooden tab buttons with an active state, cream cards with a dark-wood border and hard pixel shadow, chalkboard-style blocks for skills, small pixel icons. No smooth gradients or rounded modern UI.
 - **Behavior:** open with a short slide/fade, Esc or a close button returns to the cafe, tabs switch in place, URL hash per tab (`#experience`) so the browser back button and shared links work. The page itself never scrolls. Long content scrolls inside the panel.
 
+### Content source
+All text for the tabs lives in [content/content.draft.json](./content/content.draft.json): profile, UI strings, About, Skills (chalkboard and groups), Experience (companies and Thoughtworks stages), Projects (empty), Certifications and Links. It is first-pass copy marked `DRAFT`. Every section has a `_review` note saying what to revisit, and keys starting with an underscore are notes that the site must not render. When the copy is approved, rename it to `content.json` and drop the notes.
+
 ### Tabs
 | Tab | Layout |
 |---|---|
