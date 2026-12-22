@@ -26,18 +26,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Generate profile SVGs
+      - name: Generate profile SVGs and README telemetry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
           GITHUB_USERNAME: ${{ github.repository_owner }}
-        run: python3 scripts/generate_profile_cards.py --out-dir assets
+          INCLUDE_PRIVATE_REPOS: ${{ vars.INCLUDE_PRIVATE_REPOS }}
+          PRIVATE_REPO_ALLOWLIST: ${{ vars.PRIVATE_REPO_ALLOWLIST }}
+          ACTIVE_DAYS: ${{ vars.ACTIVE_DAYS }}
+          MAX_ACTIVE_REPOS: ${{ vars.MAX_ACTIVE_REPOS }}
+        run: python3 scripts/generate_profile_cards.py --out-dir assets --readme README.md
 
       - name: Commit updated assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/flight-grid.svg assets/pilot-about.svg assets/flight-log.svg
+          git add assets/flight-grid.svg assets/pilot-about.svg assets/flight-log.svg README.md
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh profile telemetry"
             git push

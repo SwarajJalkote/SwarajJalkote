@@ -9,8 +9,10 @@ import datetime as dt
 import html
 import json
 import os
+import re
 import textwrap
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -46,14 +48,25 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
       first: 100
       ownerAffiliations: OWNER
       isFork: false
-      privacy: PUBLIC
       orderBy: { field: PUSHED_AT, direction: DESC }
     ) {
       totalCount
       nodes {
         name
+        description
+        url
+        isPrivate
+        isArchived
+        pushedAt
         stargazerCount
-        languages(first: 6, orderBy: { field: SIZE, direction: DESC }) {
+        repositoryTopics(first: 10) {
+          nodes {
+            topic {
+              name
+            }
+          }
+        }
+        languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
           edges {
             size
             node {
@@ -89,6 +102,136 @@ DEFAULT_BIO = (
     "APIs, and Python libraries."
 )
 
+BASE_BUILDING_PREFIX = "Scalable backend applications, high-performing microservices, and Python libraries"
+
+IGNORED_LANGUAGES = {
+    "batchfile",
+    "cmake",
+    "css",
+    "html",
+    "jupyter notebook",
+    "makefile",
+    "rich text format",
+    "roff",
+    "scss",
+    "text",
+}
+
+CAT_LANG = "Languages & Backend Frameworks"
+CAT_CLOUD = "Cloud, Data & Infrastructure"
+CAT_TOOLS = "Tools"
+
+# Canonical skill badge catalog: key -> (category, label, badge_color, logo, logo_color)
+BADGE_CATALOG: dict[str, tuple[str, str, str, str, str]] = {
+    # Languages & Backend Frameworks
+    "python": (CAT_LANG, "Python", "3670A0", "python", "ffdd54"),
+    "rust": (CAT_LANG, "Rust", "000000", "rust", "white"),
+    "kotlin": (CAT_LANG, "Kotlin", "7F52FF", "kotlin", "white"),
+    "go": (CAT_LANG, "Go", "00ADD8", "go", "white"),
+    "typescript": (CAT_LANG, "TypeScript", "3178C6", "typescript", "white"),
+    "javascript": (CAT_LANG, "JavaScript", "F7DF1E", "javascript", "black"),
+    "java": (CAT_LANG, "Java", "ED8B00", "openjdk", "white"),
+    "dart": (CAT_LANG, "Dart", "0175C2", "dart", "white"),
+    "c++": (CAT_LANG, "C++", "00599C", "cplusplus", "white"),
+    "c": (CAT_LANG, "C", "A8B9CC", "c", "black"),
+    "shell": (CAT_LANG, "Shell", "121011", "gnu-bash", "white"),
+    "fastapi": (CAT_LANG, "FastAPI", "005571", "fastapi", "white"),
+    "django": (CAT_LANG, "Django", "092E20", "django", "white"),
+    "django rest": (CAT_LANG, "Django REST", "ff1709", "django", "white"),
+    "flask": (CAT_LANG, "Flask", "000000", "flask", "white"),
+    "graphql": (CAT_LANG, "GraphQL", "E10098", "graphql", "white"),
+    "flutter": (CAT_LANG, "Flutter", "02569B", "flutter", "white"),
+    "android": (CAT_LANG, "Android", "3DDC84", "android", "white"),
+    "jetpack compose": (CAT_LANG, "Jetpack Compose", "4285F4", "jetpackcompose", "white"),
+    "react": (CAT_LANG, "React", "20232A", "react", "61DAFB"),
+    "next.js": (CAT_LANG, "Next.js", "000000", "nextdotjs", "white"),
+    "node.js": (CAT_LANG, "Node.js", "339933", "nodedotjs", "white"),
+    "tokio": (CAT_LANG, "Tokio", "000000", "rust", "white"),
+    "axum": (CAT_LANG, "Axum", "000000", "rust", "white"),
+    "spring boot": (CAT_LANG, "Spring Boot", "6DB33F", "springboot", "white"),
+    # Cloud, Data & Infrastructure
+    "aws": (CAT_CLOUD, "AWS", "FF9900", "amazonaws", "white"),
+    "docker": (CAT_CLOUD, "Docker", "0db7ed", "docker", "white"),
+    "kubernetes": (CAT_CLOUD, "Kubernetes", "326CE5", "kubernetes", "white"),
+    "terraform": (CAT_CLOUD, "Terraform", "7B42BC", "terraform", "white"),
+    "postgresql": (CAT_CLOUD, "PostgreSQL", "316192", "postgresql", "white"),
+    "redis": (CAT_CLOUD, "Redis", "DD0031", "redis", "white"),
+    "mongodb": (CAT_CLOUD, "MongoDB", "4ea94b", "mongodb", "white"),
+    "mysql": (CAT_CLOUD, "MySQL", "005C84", "mysql", "white"),
+    "sqlite": (CAT_CLOUD, "SQLite", "07405e", "sqlite", "white"),
+    "kafka": (CAT_CLOUD, "Apache Kafka", "231F20", "apachekafka", "white"),
+    "nginx": (CAT_CLOUD, "Nginx", "009639", "nginx", "white"),
+    "linux": (CAT_CLOUD, "Linux", "FCC624", "linux", "black"),
+    "firebase": (CAT_CLOUD, "Firebase", "FFCA28", "firebase", "black"),
+    "supabase": (CAT_CLOUD, "Supabase", "3ECF8E", "supabase", "white"),
+    # Tools
+    "github actions": (CAT_TOOLS, "GitHub Actions", "2088FF", "githubactions", "white"),
+    "postman": (CAT_TOOLS, "Postman", "FF6C37", "postman", "white"),
+    "swagger": (CAT_TOOLS, "Swagger", "85EA2D", "swagger", "black"),
+    "figma": (CAT_TOOLS, "Figma", "F24E1E", "figma", "white"),
+    "notion": (CAT_TOOLS, "Notion", "000000", "notion", "white"),
+    "gradle": (CAT_TOOLS, "Gradle", "02303A", "gradle", "white"),
+    "cargo": (CAT_TOOLS, "Cargo", "000000", "rust", "white"),
+    "poetry": (CAT_TOOLS, "Poetry", "60A5FA", "poetry", "white"),
+    "uv": (CAT_TOOLS, "uv", "DE5FE9", "uv", "white"),
+}
+
+# Topic aliases -> canonical BADGE_CATALOG keys
+SKILL_ALIASES: dict[str, str] = {
+    "py": "python",
+    "rs": "rust",
+    "kt": "kotlin",
+    "golang": "go",
+    "ts": "typescript",
+    "js": "javascript",
+    "dockerfile": "docker",
+    "docker-compose": "docker",
+    "k8s": "kubernetes",
+    "hcl": "terraform",
+    "postgres": "postgresql",
+    "mongo": "mongodb",
+    "drf": "django rest",
+    "djangorest": "django rest",
+    "djangorestframework": "django rest",
+    "django-rest-framework": "django rest",
+    "apache-kafka": "kafka",
+    "nextjs": "next.js",
+    "nodejs": "node.js",
+    "jetpack-compose": "jetpack compose",
+    "compose": "jetpack compose",
+    "springboot": "spring boot",
+    "spring-boot": "spring boot",
+    "github-actions": "github actions",
+    "amazon-web-services": "aws",
+    "openapi": "swagger",
+}
+
+# Dependency patterns matched inside manifest files -> canonical BADGE_CATALOG keys
+MANIFEST_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("fastapi", re.compile(r"\bfastapi\b", re.I)),
+    ("django rest", re.compile(r"\b(djangorestframework|rest_framework)\b", re.I)),
+    ("django", re.compile(r"\bdjango\b", re.I)),
+    ("flask", re.compile(r"\bflask\b", re.I)),
+    ("graphql", re.compile(r"\b(graphql|graphene|strawberry-graphql|ariadne|apollo)\b", re.I)),
+    ("postgresql", re.compile(r"\b(psycopg|psycopg2|asyncpg|pg|postgres)\b", re.I)),
+    ("redis", re.compile(r"\b(redis|aioredis|ioredis)\b", re.I)),
+    ("mongodb", re.compile(r"\b(pymongo|motor|mongoose|mongodb)\b", re.I)),
+    ("mysql", re.compile(r"\b(pymysql|mysqlclient|mysql2)\b", re.I)),
+    ("sqlite", re.compile(r"\b(sqlite3|aiosqlite|rusqlite)\b", re.I)),
+    ("kafka", re.compile(r"\b(kafka-python|confluent-kafka|aiokafka|kafkajs|rdkafka)\b", re.I)),
+    ("aws", re.compile(r"\b(boto3|botocore|aws-sdk|@aws-sdk|rusoto|aws-config)\b", re.I)),
+    ("tokio", re.compile(r"\btokio\b", re.I)),
+    ("axum", re.compile(r"\baxum\b", re.I)),
+    ("flutter", re.compile(r"\bflutter\b", re.I)),
+    ("jetpack compose", re.compile(r"\b(androidx\.compose|compose-bom)\b", re.I)),
+    ("android", re.compile(r"\b(com\.android\.application|com\.android\.library)\b", re.I)),
+    ("next.js", re.compile(r'"next"\s*:', re.I)),
+    ("react", re.compile(r'"react"\s*:', re.I)),
+    ("poetry", re.compile(r"\[tool\.poetry\]", re.I)),
+    ("uv", re.compile(r"\[tool\.uv\]", re.I)),
+    ("swagger", re.compile(r"\b(swagger|openapi|drf-spectacular|drf-yasg)\b", re.I)),
+]
+
 
 def fetch_avatar_data_uri(avatar_url: str | None) -> str | None:
     """Download the GitHub avatar and encode as a data URI for camo-safe SVG embedding."""
@@ -108,18 +251,23 @@ def fetch_avatar_data_uri(avatar_url: str | None) -> str | None:
         return None
 
 
-def fetch_github_data(username: str, token: str) -> dict[str, Any]:
-    """Fetch contribution calendar and profile metadata via GitHub GraphQL API."""
-    now = dt.datetime.now(dt.timezone.utc)
-    from_dt = now - dt.timedelta(days=364)
-    payload = {
-        "query": GRAPHQL_QUERY,
-        "variables": {
-            "login": username,
-            "from": from_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "to": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        },
-    }
+def parse_bool_env(value: str | None, default: bool = False) -> bool:
+    """Parse common boolean environment variable strings."""
+    if value is None or value.strip() == "":
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def parse_allowlist(value: str | None) -> set[str]:
+    """Parse comma-separated repository allowlist."""
+    if not value:
+        return set()
+    return {item.strip().lower() for item in value.split(",") if item.strip()}
+
+
+def _graphql_post(token: str, query: str, variables: dict[str, Any]) -> dict[str, Any]:
+    """Execute a GitHub GraphQL POST request and return parsed JSON."""
+    payload = {"query": query, "variables": variables}
     req = urllib.request.Request(
         GRAPHQL_ENDPOINT,
         data=json.dumps(payload).encode("utf-8"),
@@ -139,28 +287,274 @@ def fetch_github_data(username: str, token: str) -> dict[str, Any]:
 
     if "errors" in body:
         raise RuntimeError(f"GitHub GraphQL error: {body['errors']}")
+    return body
+
+
+def fetch_repo_manifests(username: str, token: str, repo_names: list[str]) -> dict[str, dict[str, Any]]:
+    """Fetch root entries and dependency manifests for recently active repos."""
+    names = repo_names[:15]
+    if not names:
+        return {}
+
+    var_defs = ["$owner: String!"]
+    variables: dict[str, Any] = {"owner": username}
+    fields: list[str] = []
+
+    for idx, repo_name in enumerate(names):
+        var_name = f"r{idx}"
+        var_defs.append(f"${var_name}: String!")
+        variables[var_name] = repo_name
+        fields.append(
+            f"""
+            {var_name}: repository(owner: $owner, name: ${var_name}) {{
+              tree: object(expression: "HEAD:") {{ ... on Tree {{ entries {{ name }} }} }}
+              workflows: object(expression: "HEAD:.github/workflows") {{ ... on Tree {{ entries {{ name }} }} }}
+              cargo: object(expression: "HEAD:Cargo.toml") {{ ... on Blob {{ text }} }}
+              pyproject: object(expression: "HEAD:pyproject.toml") {{ ... on Blob {{ text }} }}
+              reqs: object(expression: "HEAD:requirements.txt") {{ ... on Blob {{ text }} }}
+              pkg: object(expression: "HEAD:package.json") {{ ... on Blob {{ text }} }}
+              gradleKts: object(expression: "HEAD:build.gradle.kts") {{ ... on Blob {{ text }} }}
+              gradle: object(expression: "HEAD:build.gradle") {{ ... on Blob {{ text }} }}
+              appGradleKts: object(expression: "HEAD:app/build.gradle.kts") {{ ... on Blob {{ text }} }}
+              pubspec: object(expression: "HEAD:pubspec.yaml") {{ ... on Blob {{ text }} }}
+              gomod: object(expression: "HEAD:go.mod") {{ ... on Blob {{ text }} }}
+            }}
+            """
+        )
+
+    query = f"query({', '.join(var_defs)}) {{ {' '.join(fields)} }}"
+    try:
+        body = _graphql_post(token, query, variables)
+    except Exception:
+        return {}
+
+    data = body.get("data", {})
+    manifests: dict[str, dict[str, Any]] = {}
+    for idx, repo_name in enumerate(names):
+        entry = data.get(f"r{idx}")
+        if entry:
+            manifests[repo_name] = entry
+    return manifests
+
+
+def _format_short_date(iso_ts: str) -> str:
+    """Format an ISO timestamp as 'Mon DD' (e.g. 'Dec 21')."""
+    if not iso_ts:
+        return ""
+    try:
+        parsed = dt.datetime.fromisoformat(iso_ts.replace("Z", "+00:00"))
+        return parsed.astimezone(dt.timezone.utc).strftime("%b %d").replace(" 0", " ")
+    except ValueError:
+        return iso_ts[:10]
+
+
+def fetch_recent_commits(
+    username: str,
+    token: str,
+    repo_nodes: list[dict[str, Any]],
+    *,
+    private_allowlist: set[str] | None = None,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Fetch the latest non-bot commits across public and allowlisted private repos."""
+    allowlist = private_allowlist or set()
+    allow_all_private = "*" in allowlist
+    candidates = [
+        node
+        for node in repo_nodes
+        if not node.get("isArchived")
+        and (
+            not node.get("isPrivate")
+            or allow_all_private
+            or node["name"].lower() in allowlist
+        )
+    ][:10]
+    if not candidates:
+        return []
+
+    var_defs = ["$owner: String!"]
+    variables: dict[str, Any] = {"owner": username}
+    fields: list[str] = []
+    repo_meta: dict[str, bool] = {}
+
+    for idx, node in enumerate(candidates):
+        var_name = f"c{idx}"
+        var_defs.append(f"${var_name}: String!")
+        variables[var_name] = node["name"]
+        repo_meta[var_name] = bool(node.get("isPrivate"))
+        fields.append(
+            f"""
+            {var_name}: repository(owner: $owner, name: ${var_name}) {{
+              name
+              defaultBranchRef {{
+                target {{
+                  ... on Commit {{
+                    history(first: 10) {{
+                      nodes {{
+                        messageHeadline
+                        committedDate
+                        url
+                        author {{
+                          name
+                          user {{ login }}
+                        }}
+                      }}
+                    }}
+                  }}
+                }}
+              }}
+            }}
+            """
+        )
+
+    query = f"query({', '.join(var_defs)}) {{ {' '.join(fields)} }}"
+    try:
+        body = _graphql_post(token, query, variables)
+    except Exception:
+        return []
+
+    commits: list[dict[str, Any]] = []
+    data = body.get("data", {})
+    username_lower = username.lower()
+    for var_name, is_private in repo_meta.items():
+        repo = data.get(var_name)
+        if not repo:
+            continue
+        history = (((repo.get("defaultBranchRef") or {}).get("target") or {}).get("history") or {}).get("nodes") or []
+        for item in history:
+            headline = (item.get("messageHeadline") or "").strip()
+            author = item.get("author") or {}
+            author_name = (author.get("name") or "").lower()
+            author_login = ((author.get("user") or {}).get("login") or "").lower()
+            # Skip automated profile-refresh commits so the log highlights real work.
+            if "github-actions" in author_name or "github-actions" in author_login:
+                continue
+            if headline.lower().startswith("chore: refresh profile telemetry"):
+                continue
+            if author_login and author_login != username_lower:
+                continue
+            committed_date = item.get("committedDate") or ""
+            commits.append(
+                {
+                    "repo": repo["name"],
+                    "message": headline or "commit",
+                    "committedDate": committed_date,
+                    "date": _format_short_date(committed_date),
+                    "url": item.get("url") or "",
+                    "isPrivate": is_private,
+                }
+            )
+
+    commits.sort(key=lambda c: c.get("committedDate", ""), reverse=True)
+    return commits[:limit]
+
+
+def fetch_github_data(
+    username: str,
+    token: str,
+    *,
+    include_private_repos: bool = False,
+    private_allowlist: set[str] | None = None,
+) -> dict[str, Any]:
+    """Fetch contribution calendar and profile metadata via GitHub GraphQL API."""
+    today_utc = dt.datetime.now(dt.timezone.utc).date()
+    from_date = today_utc - dt.timedelta(days=364)
+    from_dt = dt.datetime.combine(from_date, dt.time.min, tzinfo=dt.timezone.utc)
+    to_dt = dt.datetime.combine(today_utc, dt.time(23, 59, 59), tzinfo=dt.timezone.utc)
+    body = _graphql_post(
+        token,
+        GRAPHQL_QUERY,
+        {
+            "login": username,
+            "from": from_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "to": to_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+    )
 
     user = body.get("data", {}).get("user")
     if not user:
         raise RuntimeError(f"GitHub user '{username}' not found")
-    return normalize_user_data(user)
+
+    repo_nodes = user["repositories"]["nodes"]
+    inspect_names = [
+        node["name"]
+        for node in repo_nodes
+        if not node.get("isArchived")
+        and node["name"].lower() != username.lower()
+        and (include_private_repos or not node.get("isPrivate"))
+    ]
+    manifests = fetch_repo_manifests(username, token, inspect_names)
+    recent_commits = fetch_recent_commits(
+        username,
+        token,
+        repo_nodes,
+        private_allowlist=private_allowlist,
+    )
+    return normalize_user_data(
+        user,
+        today=today_utc,
+        include_private_repos=include_private_repos,
+        manifests=manifests,
+        recent_commits=recent_commits,
+    )
 
 
-def normalize_user_data(user: dict[str, Any]) -> dict[str, Any]:
+def normalize_user_data(
+    user: dict[str, Any],
+    today: dt.date | None = None,
+    *,
+    include_private_repos: bool = False,
+    manifests: dict[str, dict[str, Any]] | None = None,
+    recent_commits: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Transform raw GraphQL user response into rendering metrics."""
+    as_of = today or dt.datetime.now(dt.timezone.utc).date()
     calendar = user["contributionsCollection"]["contributionCalendar"]
     weeks = calendar["weeks"]
 
     lang_totals: dict[str, dict[str, Any]] = {}
     total_stars = 0
+    public_repo_count = 0
+    repos: list[dict[str, Any]] = []
 
     for node in user["repositories"]["nodes"]:
-        total_stars += node.get("stargazerCount", 0)
-        for edge in node.get("languages", {}).get("edges", []):
-            lang_name = edge["node"]["name"]
-            lang_color = edge["node"].get("color") or "#22d3ee"
-            entry = lang_totals.setdefault(lang_name, {"name": lang_name, "color": lang_color, "size": 0})
-            entry["size"] += edge["size"]
+        is_private = bool(node.get("isPrivate", False))
+        if not is_private:
+            public_repo_count += 1
+            total_stars += node.get("stargazerCount", 0)
+
+        topics = [
+            t["topic"]["name"]
+            for t in node.get("repositoryTopics", {}).get("nodes", [])
+            if t.get("topic", {}).get("name")
+        ]
+        lang_edges = node.get("languages", {}).get("edges", [])
+        repos.append(
+            {
+                "name": node["name"],
+                "description": (node.get("description") or "").strip(),
+                "url": node.get("url") or f"https://github.com/{user['login']}/{node['name']}",
+                "isPrivate": is_private,
+                "isArchived": bool(node.get("isArchived", False)),
+                "pushedAt": node.get("pushedAt") or "",
+                "topics": topics,
+                "languages": [
+                    {
+                        "name": edge["node"]["name"],
+                        "color": edge["node"].get("color") or "#22d3ee",
+                        "size": edge["size"],
+                    }
+                    for edge in lang_edges
+                ],
+            }
+        )
+
+        if include_private_repos or not is_private:
+            for edge in lang_edges:
+                lang_name = edge["node"]["name"]
+                lang_color = edge["node"].get("color") or "#22d3ee"
+                entry = lang_totals.setdefault(lang_name, {"name": lang_name, "color": lang_color, "size": 0})
+                entry["size"] += edge["size"]
 
     languages = sorted(lang_totals.values(), key=lambda x: x["size"], reverse=True)[:4]
     avatar_data_uri = fetch_avatar_data_uri(user.get("avatarUrl"))
@@ -173,19 +567,25 @@ def normalize_user_data(user: dict[str, Any]) -> dict[str, Any]:
         "location": (user.get("location") or "").strip(),
         "avatarDataUri": avatar_data_uri,
         "followers": user["followers"]["totalCount"],
-        "repoCount": user["repositories"]["totalCount"],
+        "repoCount": public_repo_count,
         "totalStars": total_stars,
         "totalContributions": calendar["totalContributions"],
         "weeks": weeks,
         "languages": languages,
-        "year": dt.datetime.now(dt.timezone.utc).year,
+        "repos": repos,
+        "manifests": manifests or {},
+        "recentCommits": recent_commits or [],
+        "today": as_of.isoformat(),
+        "year": as_of.year,
     }
 
 
 def build_demo_data(username: str) -> dict[str, Any]:
     """Build deterministic local preview data when no GitHub token is present."""
     today = dt.date.today()
-    start = today - dt.timedelta(days=51 * 7 + today.weekday())
+    # Align to Sunday=0..Saturday=6 to match GitHub GraphQL contributionDays.weekday.
+    sun_weekday = (today.weekday() + 1) % 7
+    start = today - dt.timedelta(days=51 * 7 + sun_weekday)
     weeks = []
     total = 0
 
@@ -196,7 +596,7 @@ def build_demo_data(username: str) -> dict[str, Any]:
             if current > today:
                 continue
             score = (w * 7 + d * 3 + (w % 5)) % 11
-            if d in (5, 6) and score < 7:
+            if d in (0, 6) and score < 7:
                 count = 0
             elif score >= 9:
                 count = 9
@@ -224,7 +624,7 @@ def build_demo_data(username: str) -> dict[str, Any]:
                     "date": current.isoformat(),
                     "contributionCount": count,
                     "contributionLevel": level,
-                    "weekday": d,
+                    "weekday": (current.weekday() + 1) % 7,
                 }
             )
         if days:
@@ -248,32 +648,78 @@ def build_demo_data(username: str) -> dict[str, Any]:
             {"name": "Rust", "color": "#dea584", "size": 100},
             {"name": "TypeScript", "color": "#3178c6", "size": 80},
         ],
+        "repos": [
+            {
+                "name": "Wordsmith",
+                "description": "Local-first writing tool.",
+                "url": f"https://github.com/{username}/Wordsmith",
+                "isPrivate": False,
+                "isArchived": False,
+                "pushedAt": f"{today.isoformat()}T10:00:00Z",
+                "topics": ["rust", "cli"],
+                "languages": [{"name": "Rust", "color": "#dea584", "size": 100}],
+            },
+        ],
+        "manifests": {},
+        "recentCommits": [
+            {"repo": "Wordsmith", "message": "feat: add streaming markdown diff view", "committedDate": f"{today.isoformat()}T09:12:00Z", "date": today.strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
+            {"repo": "Wordsmith", "message": "perf: reduce parser memory footprint", "committedDate": f"{(today - dt.timedelta(days=1)).isoformat()}T18:40:00Z", "date": (today - dt.timedelta(days=1)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
+            {"repo": "SwarajJalkote", "message": "feat: auto-update Flight Loadout from repos", "committedDate": f"{(today - dt.timedelta(days=2)).isoformat()}T14:22:00Z", "date": (today - dt.timedelta(days=2)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
+            {"repo": "Wordsmith", "message": "fix: preserve cursor across buffer reloads", "committedDate": f"{(today - dt.timedelta(days=4)).isoformat()}T11:05:00Z", "date": (today - dt.timedelta(days=4)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
+            {"repo": "whatif_estimator", "message": "docs: clarify ECS Fargate cost model", "committedDate": f"{(today - dt.timedelta(days=6)).isoformat()}T16:18:00Z", "date": (today - dt.timedelta(days=6)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
+        ],
+        "today": today.isoformat(),
         "year": today.year,
     }
 
 
-def compute_streaks(weeks: list[dict[str, Any]]) -> tuple[int, int]:
-    """Return (current_streak, best_streak)."""
-    flat_days = [day for week in weeks for day in week.get("contributionDays", [])]
+def compute_streaks(
+    weeks: list[dict[str, Any]],
+    today: dt.date | None = None,
+) -> tuple[int, int]:
+    """Return (current_streak, best_streak) using contiguous calendar dates."""
+    by_date: dict[dt.date, int] = {}
+    for week in weeks:
+        for day in week.get("contributionDays", []):
+            raw_date = day.get("date")
+            if not raw_date:
+                continue
+            parsed = dt.date.fromisoformat(raw_date)
+            count = int(day.get("contributionCount", 0))
+            by_date[parsed] = max(by_date.get(parsed, 0), count)
+
+    if not by_date:
+        return 0, 0
+
+    sorted_dates = sorted(by_date)
+    as_of = today if today is not None else sorted_dates[-1]
 
     best = 0
     running = 0
-    for day in flat_days:
-        if day["contributionCount"] > 0:
-            running += 1
+    prev_date: dt.date | None = None
+    for cur_date in sorted_dates:
+        if cur_date > as_of:
+            continue
+        if by_date[cur_date] > 0:
+            if prev_date is not None and (cur_date - prev_date).days == 1:
+                running += 1
+            else:
+                running = 1
             best = max(best, running)
+            prev_date = cur_date
         else:
             running = 0
+            prev_date = None
+
+    cursor = as_of
+    if by_date.get(cursor, 0) == 0:
+        # Grace period: today may still be in progress, so allow continuing from yesterday.
+        cursor -= dt.timedelta(days=1)
 
     current = 0
-    reversed_days = list(reversed(flat_days))
-    if reversed_days and reversed_days[0]["contributionCount"] == 0:
-        reversed_days = reversed_days[1:]
-    for day in reversed_days:
-        if day["contributionCount"] > 0:
-            current += 1
-        else:
-            break
+    while by_date.get(cursor, 0) > 0:
+        current += 1
+        cursor -= dt.timedelta(days=1)
 
     return current, best
 
@@ -307,8 +753,9 @@ def avatar_markup(cx: int, cy: int, radius: int, clip_id: str, data_uri: str | N
 
 def render_flight_grid_svg(data: dict[str, Any]) -> str:
     """Render 880x420 animated pilot flight grid card."""
+    as_of = dt.date.fromisoformat(data["today"]) if data.get("today") else None
+    current_streak, _ = compute_streaks(data["weeks"], today=as_of)
     weeks = data["weeks"][-52:]
-    current_streak, _ = compute_streaks(weeks)
 
     origin_x = 32.0
     origin_y = 78.0
@@ -456,8 +903,7 @@ def render_pilot_about_svg(data: dict[str, Any]) -> str:
         meta_parts.append(data["location"])
     if data["company"]:
         meta_parts.append(data["company"])
-    meta_parts.append(f"{data['followers']:,} followers")
-    meta_parts.append(f"{data['repoCount']} repositories")
+    meta_parts.append(f"{data['repoCount']} public repositories")
     meta_text = "  ·  ".join(meta_parts)
 
     initials = "".join(part[0].upper() for part in data["name"].split()[:2]) or data["login"][:2].upper()
@@ -483,86 +929,555 @@ def render_pilot_about_svg(data: dict[str, Any]) -> str:
 """
 
 
-def render_flight_log_svg(data: dict[str, Any]) -> str:
-    """Render 880x264 26-week flight log and streak card."""
-    weeks_all = data["weeks"][-52:]
-    weeks_26 = weeks_all[-26:]
-    current_streak, best_streak = compute_streaks(weeks_all)
-
-    origin_x = 36
-    origin_y = 86
-    cell = 13
-    pitch = 16
-
-    cells_svg: list[str] = []
-    num_cols = max(1, len(weeks_26))
-    for w_idx, week in enumerate(weeks_26):
-        col_delay = 0.15 + (w_idx / max(1, num_cols - 1)) * 0.94
+def compute_flight_stats(
+    weeks: list[dict[str, Any]],
+    as_of: dt.date | None = None,
+) -> dict[str, Any]:
+    """Compute non-duplicated flight log telemetry metrics and 14-day pulse bars."""
+    by_date: dict[dt.date, tuple[int, int]] = {}
+    for week in weeks:
         for day in week.get("contributionDays", []):
-            level = LEVEL_MAP.get(day["contributionLevel"], 0)
-            x = origin_x + w_idx * pitch
-            y = origin_y + day["weekday"] * pitch
-            fill = CELL_COLORS[level]
-            cells_svg.append(
-                f'<rect class="hw" style="animation-delay:{col_delay:.2f}s" '
-                f'x="{x}" y="{y}" width="{cell}" height="{cell}" rx="3" fill="{fill}"/>'
+            raw_date = day.get("date")
+            if not raw_date:
+                continue
+            parsed = dt.date.fromisoformat(raw_date)
+            count = int(day.get("contributionCount", 0))
+            level = LEVEL_MAP.get(day.get("contributionLevel", "NONE"), 0)
+            prev = by_date.get(parsed)
+            if prev is None or count > prev[0]:
+                by_date[parsed] = (count, level)
+
+    if not by_date:
+        return {
+            "activeDays30": 0,
+            "weeklyAvg12": 0.0,
+            "peakCount": 0,
+            "peakDate": "—",
+            "last14": [],
+        }
+
+    today = as_of or max(by_date)
+    start_30 = today - dt.timedelta(days=29)
+    active_days_30 = sum(
+        1 for d, (cnt, _) in by_date.items() if start_30 <= d <= today and cnt > 0
+    )
+
+    start_84 = today - dt.timedelta(days=83)
+    total_84 = sum(cnt for d, (cnt, _) in by_date.items() if start_84 <= d <= today)
+    weekly_avg_12 = total_84 / 12.0
+
+    peak_day, (peak_count, _) = max(
+        ((d, val) for d, val in by_date.items() if d <= today),
+        key=lambda item: (item[1][0], item[0]),
+    )
+    peak_date = peak_day.strftime("%b %d").replace(" 0", " ") if peak_count > 0 else "—"
+
+    last_14 = []
+    for offset in range(13, -1, -1):
+        day = today - dt.timedelta(days=offset)
+        cnt, lvl = by_date.get(day, (0, 0))
+        last_14.append((day, cnt, lvl))
+
+    return {
+        "activeDays30": active_days_30,
+        "weeklyAvg12": weekly_avg_12,
+        "peakCount": peak_count,
+        "peakDate": peak_date,
+        "last14": last_14,
+    }
+
+
+def _truncate(text: str, max_len: int) -> str:
+    """Truncate text cleanly with an ellipsis."""
+    if len(text) <= max_len:
+        return text
+    return text[: max_len - 1].rstrip() + "…"
+
+
+def render_flight_log_svg(data: dict[str, Any]) -> str:
+    """Render 880x314 flight log card with latest 5 commits and distinct telemetry."""
+    as_of = dt.date.fromisoformat(data["today"]) if data.get("today") else None
+    _, best_streak = compute_streaks(data["weeks"], today=as_of)
+    stats = compute_flight_stats(data["weeks"], as_of=as_of)
+    commits = (data.get("recentCommits") or [])[:5]
+
+    rows_svg: list[str] = []
+    if commits:
+        rail_end_y = 95 + (len(commits) - 1) * 42
+        rows_svg.append(
+            f'<line x1="48" y1="95" x2="48" y2="{rail_end_y}" stroke="#1e293b" stroke-width="2"/>'
+        )
+        for idx, commit in enumerate(commits):
+            cy = 95 + idx * 42
+            delay = 0.08 + idx * 0.1
+            dot_color = "#22d3ee" if idx == 0 else "#4ade80"
+            repo_label = _truncate(commit.get("repo", "repo"), 18)
+            repo_width = max(56, min(148, len(repo_label) * 6.8 + 18))
+            max_msg_chars = max(24, int((372 - repo_width) / 6.6))
+            msg = _truncate(commit.get("message", "commit"), max_msg_chars)
+            date_lbl = commit.get("date", "")
+            msg_x = 68 + repo_width + 10
+            rows_svg.append(
+                f'<g class="tx" style="animation-delay:{delay:.2f}s">'
+                f'<circle cx="48" cy="{cy}" r="5" fill="{dot_color}"/>'
+                f'<circle cx="48" cy="{cy}" r="9" fill="{dot_color}" fill-opacity=".16"/>'
+                f'<rect x="68" y="{cy - 12}" width="{repo_width:.1f}" height="24" rx="6" '
+                f'fill="#0b1020" stroke="#1e293b"/>'
+                f'<text x="{68 + repo_width / 2:.1f}" y="{cy + 4}" text-anchor="middle" '
+                f'fill="#22d3ee" font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" '
+                f'font-size="10.5" font-weight="600">{html.escape(repo_label)}</text>'
+                f'<text x="{msg_x:.1f}" y="{cy + 4}" fill="#e2e8f0" '
+                f'font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Helvetica Neue\',sans-serif" '
+                f'font-size="13" font-weight="500">{html.escape(msg)}</text>'
+                f'<text x="536" y="{cy + 4}" text-anchor="end" fill="#64748b" '
+                f'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" '
+                f'font-size="11">{html.escape(date_lbl)}</text>'
+                f'</g>'
             )
+    else:
+        rows_svg.append(
+            '<rect x="36" y="84" width="500" height="192" rx="12" fill="#0b1020" stroke="#1e293b" stroke-dasharray="4 4"/>'
+            '<text x="286" y="172" text-anchor="middle" fill="#94a3b8" '
+            'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="12">'
+            'No public or allowlisted commits yet</text>'
+            '<text x="286" y="196" text-anchor="middle" fill="#64748b" '
+            'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="11">'
+            'Set PRIVATE_REPO_ALLOWLIST to include private repos</text>'
+        )
 
-    current_label = f"{current_streak} day" if current_streak == 1 else f"{current_streak} days"
     best_label = f"{best_streak} day" if best_streak == 1 else f"{best_streak} days"
-    score_label = f"{data['totalContributions']:,}"
+    active_label = f"{stats['activeDays30']} / 30"
+    avg_label = f"{stats['weeklyAvg12']:.1f}"
+    peak_label = f"{stats['peakCount']:,}"
+    peak_sub = stats["peakDate"]
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="264" viewBox="0 0 880 264" role="img" aria-label="26-week flight log for {html.escape(data['login'])}">
+    metric_cards = [
+        (566, 76, "BEST RUN", best_label, ""),
+        (710, 76, "ACTIVE · 30D", active_label, ""),
+        (566, 146, "WEEKLY AVG", avg_label, "12-wk mean"),
+        (710, 146, "PEAK DAY", peak_label, peak_sub),
+    ]
+    metrics_svg: list[str] = []
+    for mx, my, label, value, sub in metric_cards:
+        sub_svg = (
+            f'<text x="{mx + 122}" y="{my + 49}" text-anchor="end" fill="#64748b" '
+            f'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="9.5">{html.escape(sub)}</text>'
+            if sub
+            else ""
+        )
+        metrics_svg.append(
+            f'<rect x="{mx}" y="{my}" width="134" height="60" rx="10" fill="#0b1020" stroke="#1e293b"/>'
+            f'<text x="{mx + 12}" y="{my + 22}" fill="#64748b" '
+            f'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="9.5" letter-spacing=".12em">{label}</text>'
+            f'<text x="{mx + 12}" y="{my + 48}" fill="#e2e8f0" '
+            f'font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Helvetica Neue\',sans-serif" font-size="18" font-weight="800">{html.escape(value)}</text>'
+            f'{sub_svg}'
+        )
+
+    # 14-day pulse bar chart (distinct from Flight Deck's 52-week dot grid)
+    bars_svg: list[str] = []
+    last_14 = stats["last14"]
+    max_cnt = max((cnt for _, cnt, _ in last_14), default=1) or 1
+    chart_base_y = 266
+    chart_max_h = 26
+    for i, (_, cnt, lvl) in enumerate(last_14):
+        bx = 582 + i * 18
+        if cnt > 0:
+            bh = max(5.0, (cnt / max_cnt) * chart_max_h)
+            fill = CELL_COLORS[max(1, lvl)]
+        else:
+            bh = 3.0
+            fill = "#1e293b"
+        by = chart_base_y - bh
+        delay = 0.25 + i * 0.04
+        bars_svg.append(
+            f'<rect class="tx" style="animation-delay:{delay:.2f}s" '
+            f'x="{bx}" y="{by:.1f}" width="11" height="{bh:.1f}" rx="3" fill="{fill}"/>'
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="314" viewBox="0 0 880 314" role="img" aria-label="Flight log and latest commits for {html.escape(data['login'])}">
   <defs>
     <style>
-      @keyframes cellReveal {{
-        0% {{ opacity: 0.12; }}
-        100% {{ opacity: 1; }}
+      @keyframes logReveal {{
+        0% {{ opacity: 0; transform: translateY(4px); }}
+        100% {{ opacity: 1; transform: translateY(0); }}
       }}
-      .hw {{
-        opacity: 0.12;
-        animation: cellReveal 0.45s ease-out forwards;
+      .tx {{
+        opacity: 0;
+        animation: logReveal 0.45s ease-out forwards;
       }}
     </style>
   </defs>
 
-  <rect x="0.5" y="0.5" width="879" height="263" rx="18" fill="#05060f" stroke="#1e293b"/>
+  <rect x="0.5" y="0.5" width="879" height="313" rx="18" fill="#05060f" stroke="#1e293b"/>
 
-  <text x="36" y="52" fill="#22d3ee" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="12" font-weight="700" letter-spacing=".2em">FLIGHT LOG · 26 WEEKS</text>
+  <!-- Header -->
+  <text x="36" y="48" fill="#22d3ee" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="12" font-weight="700" letter-spacing=".2em">FLIGHT LOG · LATEST TRANSMISSIONS</text>
+  <text x="844" y="48" text-anchor="end" fill="#64748b" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" letter-spacing=".12em">LAST 5 COMMITS</text>
 
-  <!-- 26x7 Contribution Grid -->
+  <!-- Subtle Divider -->
+  <line x1="550" y1="74" x2="550" y2="278" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Latest 5 Commits -->
   <g>
-    {"".join(cells_svg)}
+    {"".join(rows_svg)}
   </g>
 
-  <!-- Telemetry Metrics -->
-  <g transform="translate(520, 0)">
-    <text x="0" y="92" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11.5" letter-spacing=".1em">CURRENT RUN</text>
-    <text x="0" y="118" fill="#e2e8f0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="22" font-weight="800">{html.escape(current_label)}</text>
+  <!-- Distinct Telemetry Cards -->
+  <g>
+    {"".join(metrics_svg)}
+  </g>
 
-    <text x="0" y="148" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11.5" letter-spacing=".1em">BEST RUN</text>
-    <text x="0" y="174" fill="#e2e8f0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="22" font-weight="800">{html.escape(best_label)}</text>
-
-    <text x="0" y="204" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11.5" letter-spacing=".1em">SCORE THIS YEAR</text>
-    <text x="0" y="230" fill="#e2e8f0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="22" font-weight="800">{html.escape(score_label)}</text>
+  <!-- 14-Day Pulse Sparkline -->
+  <rect x="566" y="216" width="278" height="62" rx="10" fill="#0b1020" stroke="#1e293b"/>
+  <text x="578" y="234" fill="#64748b" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="9.5" letter-spacing=".12em">14-DAY PULSE</text>
+  <text x="832" y="234" text-anchor="end" fill="#475569" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="9">UTC</text>
+  <g>
+    {"".join(bars_svg)}
   </g>
 </svg>
 """
+
+
+def format_shields_badge(label: str, color: str, logo: str = "", logo_color: str = "white") -> str:
+    """Build a flat-square shields.io markdown badge."""
+    clean_color = color.lstrip("#") or "334155"
+    encoded_label = urllib.parse.quote(label.replace("-", "--"), safe="")
+    params = ["style=flat-square"]
+    if logo:
+        params.append(f"logo={urllib.parse.quote(logo, safe='')}")
+        params.append(f"logoColor={urllib.parse.quote(logo_color, safe='')}")
+    return f"![{label}](https://img.shields.io/badge/{encoded_label}-{clean_color}?{'&'.join(params)})"
+
+
+def canonicalize_skill(raw: str) -> str:
+    """Normalize a raw language/topic/manifest token to a BADGE_CATALOG key if known."""
+    token = raw.strip().lower()
+    if token in BADGE_CATALOG:
+        return token
+    return SKILL_ALIASES.get(token, token)
+
+
+def parse_pushed_date(pushed_at: str) -> dt.date | None:
+    """Parse an ISO-8601 pushedAt timestamp into a UTC date."""
+    if not pushed_at:
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(pushed_at.replace("Z", "+00:00"))
+        return parsed.astimezone(dt.timezone.utc).date()
+    except ValueError:
+        return None
+
+
+def select_active_repos(
+    repos: list[dict[str, Any]],
+    login: str,
+    as_of: dt.date,
+    *,
+    active_days: int = 90,
+    max_repos: int = 3,
+    private_allowlist: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Select recently pushed non-profile, non-archived repos safe to display publicly."""
+    allowlist = private_allowlist or set()
+    allow_all_private = "*" in allowlist
+    cutoff = as_of - dt.timedelta(days=active_days)
+    selected: list[dict[str, Any]] = []
+
+    for repo in repos:
+        if repo.get("isArchived"):
+            continue
+        name = repo.get("name", "")
+        if not name or name.lower() == login.lower():
+            continue
+        is_private = bool(repo.get("isPrivate"))
+        if is_private and not (allow_all_private or name.lower() in allowlist):
+            continue
+        pushed_date = parse_pushed_date(repo.get("pushedAt", ""))
+        if pushed_date is None or pushed_date < cutoff:
+            continue
+        selected.append(repo)
+
+    selected.sort(key=lambda r: r.get("pushedAt", ""), reverse=True)
+    return selected[:max_repos]
+
+
+def discover_stack(
+    repos: list[dict[str, Any]],
+    manifests: dict[str, dict[str, Any]],
+    as_of: dt.date,
+    *,
+    include_private: bool = False,
+    active_days: int = 90,
+) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
+    """Discover categorized badges and recently active skill labels from repo metadata.
+
+    Returns (category -> [(label, markdown_badge)], recent_labels).
+    """
+    cutoff = as_of - dt.timedelta(days=active_days)
+    discovered: dict[str, dict[str, str]] = {CAT_LANG: {}, CAT_CLOUD: {}, CAT_TOOLS: {}}
+    recent_labels: list[str] = []
+    seen_recent: set[str] = set()
+
+    def add_skill(raw_key: str, *, is_recent: bool, fallback_color: str = "") -> None:
+        key = canonicalize_skill(raw_key)
+        if key in IGNORED_LANGUAGES:
+            return
+        if key in BADGE_CATALOG:
+            category, label, color, logo, logo_color = BADGE_CATALOG[key]
+            discovered[category].setdefault(
+                label.lower(), format_shields_badge(label, color, logo, logo_color)
+            )
+            if is_recent and label.lower() not in seen_recent:
+                seen_recent.add(label.lower())
+                recent_labels.append(label)
+        elif fallback_color:
+            label = raw_key.strip()
+            if label and label.lower() not in discovered[CAT_LANG]:
+                discovered[CAT_LANG][label.lower()] = format_shields_badge(label, fallback_color)
+                if is_recent and label.lower() not in seen_recent:
+                    seen_recent.add(label.lower())
+                    recent_labels.append(label)
+
+    for repo in repos:
+        if repo.get("isArchived"):
+            continue
+        if repo.get("isPrivate") and not include_private:
+            continue
+
+        pushed_date = parse_pushed_date(repo.get("pushedAt", ""))
+        is_recent = pushed_date is not None and pushed_date >= cutoff
+
+        for lang in repo.get("languages", []):
+            add_skill(lang["name"], is_recent=is_recent, fallback_color=lang.get("color", ""))
+
+        for topic in repo.get("topics", []):
+            add_skill(topic, is_recent=is_recent)
+
+        manifest = manifests.get(repo["name"], {})
+        if not manifest:
+            continue
+
+        tree_entries = {
+            e["name"].lower()
+            for e in (manifest.get("tree") or {}).get("entries", [])
+            if e.get("name")
+        }
+        if "cargo.toml" in tree_entries:
+            add_skill("rust", is_recent=is_recent)
+            add_skill("cargo", is_recent=is_recent)
+        if "dockerfile" in tree_entries or "docker-compose.yml" in tree_entries or "docker-compose.yaml" in tree_entries:
+            add_skill("docker", is_recent=is_recent)
+        if "go.mod" in tree_entries:
+            add_skill("go", is_recent=is_recent)
+        if "pubspec.yaml" in tree_entries:
+            add_skill("flutter", is_recent=is_recent)
+        if "build.gradle" in tree_entries or "build.gradle.kts" in tree_entries:
+            add_skill("gradle", is_recent=is_recent)
+        if any(name.endswith(".tf") for name in tree_entries):
+            add_skill("terraform", is_recent=is_recent)
+        if (manifest.get("workflows") or {}).get("entries"):
+            add_skill("github actions", is_recent=is_recent)
+
+        blob_texts = []
+        for field in ("cargo", "pyproject", "reqs", "pkg", "gradleKts", "gradle", "appGradleKts", "pubspec", "gomod"):
+            blob = manifest.get(field)
+            if isinstance(blob, dict) and blob.get("text"):
+                blob_texts.append(blob["text"])
+        combined = "\n".join(blob_texts)
+        if combined:
+            for skill_key, pattern in MANIFEST_PATTERNS:
+                if pattern.search(combined):
+                    add_skill(skill_key, is_recent=is_recent)
+
+    ordered: dict[str, list[tuple[str, str]]] = {
+        cat: [(label, badge) for label, badge in items.items()]
+        for cat, items in discovered.items()
+    }
+    return ordered, recent_labels
+
+
+def _replace_marker_block(content: str, marker: str, replacement: str) -> tuple[str, bool]:
+    """Replace text between <!-- MARKER:START --> and <!-- MARKER:END --> comments."""
+    pattern = re.compile(
+        rf"(<!--\s*{re.escape(marker)}:START\s*-->)(.*?)(<!--\s*{re.escape(marker)}:END\s*-->)",
+        re.DOTALL,
+    )
+    match = pattern.search(content)
+    if not match:
+        return content, False
+    updated = (
+        content[: match.end(1)]
+        + "\n"
+        + replacement.strip("\n")
+        + "\n"
+        + content[match.start(3) :]
+    )
+    return updated, True
+
+
+def _extract_existing_badges(block: str) -> dict[str, list[tuple[str, str]]]:
+    """Parse existing markdown badges per category inside FLIGHT_LOADOUT."""
+    categories: dict[str, list[tuple[str, str]]] = {CAT_LANG: [], CAT_CLOUD: [], CAT_TOOLS: []}
+    current_cat: str | None = None
+    badge_re = re.compile(r"!\[([^\]]+)\]\(([^)]+)\)")
+    for line in block.splitlines():
+        stripped = line.strip()
+        heading = stripped.strip("*").strip()
+        if heading in categories:
+            current_cat = heading
+            continue
+        if current_cat:
+            for m in badge_re.finditer(stripped):
+                categories[current_cat].append((m.group(1), m.group(0)))
+    return categories
+
+
+def _format_repo_list(repos: list[dict[str, Any]]) -> str:
+    """Format active repositories as human-readable markdown items."""
+    parts = []
+    for repo in repos:
+        if repo.get("isPrivate"):
+            parts.append(f"**{repo['name']}**")
+        else:
+            parts.append(f"[{repo['name']}]({repo['url']})")
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return f"{parts[0]} and {parts[1]}"
+    return f"{', '.join(parts[:-1])}, and {parts[-1]}"
+
+
+def update_readme(
+    readme_path: Path,
+    data: dict[str, Any],
+    *,
+    include_private_repos: bool = False,
+    private_allowlist: set[str] | None = None,
+    active_days: int = 90,
+    max_active_repos: int = 3,
+) -> bool:
+    """Update marked README sections from live GitHub repo data."""
+    if not readme_path.exists():
+        print(f"README not found at {readme_path}; skipping README update.")
+        return False
+
+    content = readme_path.read_text(encoding="utf-8")
+    original = content
+    as_of = dt.date.fromisoformat(data["today"]) if data.get("today") else dt.datetime.now(dt.timezone.utc).date()
+
+    # 1. ACTIVE_BUILD
+    active_repos = select_active_repos(
+        data.get("repos", []),
+        data["login"],
+        as_of,
+        active_days=active_days,
+        max_repos=max_active_repos,
+        private_allowlist=private_allowlist,
+    )
+    if active_repos:
+        building_line = (
+            f"- 🔭 **Building:** {BASE_BUILDING_PREFIX.replace(', and ', ', ')} "
+            f"— actively working on {_format_repo_list(active_repos)}"
+        )
+    else:
+        building_line = f"- 🔭 **Building:** {BASE_BUILDING_PREFIX}"
+    content, ok_build = _replace_marker_block(content, "ACTIVE_BUILD", building_line)
+    if not ok_build:
+        print("Warning: ACTIVE_BUILD markers not found in README.md")
+
+    # 2. Discover stack across repos & manifests
+    discovered_badges, recent_labels = discover_stack(
+        data.get("repos", []),
+        data.get("manifests", {}),
+        as_of,
+        include_private=include_private_repos,
+        active_days=active_days,
+    )
+
+    # 3. EXPLORING (preserve curated line, append up to 3 newly active skills)
+    exp_match = re.search(
+        r"<!--\s*EXPLORING:START\s*-->(.*?)<!--\s*EXPLORING:END\s*-->",
+        content,
+        re.DOTALL,
+    )
+    if exp_match:
+        existing_exp = exp_match.group(1).strip()
+        if existing_exp:
+            # Strip any previously generated suffix before checking duplicates.
+            base = existing_exp.split(" · Recently using:", 1)[0].strip()
+            base_lower = base.lower()
+            new_items = [lbl for lbl in recent_labels if lbl.lower() not in base_lower][:3]
+            updated_exp = f"{base} · Recently using: {', '.join(new_items)}" if new_items else base
+            content, _ = _replace_marker_block(content, "EXPLORING", updated_exp)
+    else:
+        print("Warning: EXPLORING markers not found in README.md")
+
+    # 4. FLIGHT_LOADOUT (preserve curated badges and append discovered badges)
+    loadout_match = re.search(
+        r"<!--\s*FLIGHT_LOADOUT:START\s*-->(.*?)<!--\s*FLIGHT_LOADOUT:END\s*-->",
+        content,
+        re.DOTALL,
+    )
+    if loadout_match:
+        existing = _extract_existing_badges(loadout_match.group(1))
+        sections: list[str] = []
+        for category in (CAT_LANG, CAT_CLOUD, CAT_TOOLS):
+            merged: list[str] = []
+            seen: set[str] = set()
+            for label, badge in existing.get(category, []):
+                key = canonicalize_skill(label)
+                if key not in seen:
+                    seen.add(key)
+                    merged.append(badge)
+            for label_key, badge in discovered_badges.get(category, []):
+                key = canonicalize_skill(label_key)
+                if key not in seen:
+                    seen.add(key)
+                    merged.append(badge)
+            sections.append(f"**{category}**  \n" + "\n".join(merged))
+        content, _ = _replace_marker_block(content, "FLIGHT_LOADOUT", "\n\n".join(sections))
+    else:
+        print("Warning: FLIGHT_LOADOUT markers not found in README.md")
+
+    if content != original:
+        readme_path.write_text(content, encoding="utf-8")
+        print(f"Updated {readme_path}")
+        return True
+    print(f"No README changes needed for {readme_path}")
+    return False
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate profile SVG assets.")
     parser.add_argument("--username", default=os.environ.get("GITHUB_USERNAME", "SwarajJalkote"))
     parser.add_argument("--out-dir", default="assets")
+    parser.add_argument("--readme", default=None, help="Optional README path to update marked telemetry sections.")
     parser.add_argument("--demo", action="store_true", help="Force local demo data generation.")
     args = parser.parse_args()
 
-    token = os.environ.get("METRICS_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    metrics_token = os.environ.get("METRICS_TOKEN")
+    token = metrics_token or os.environ.get("GITHUB_TOKEN")
+    include_private = parse_bool_env(
+        os.environ.get("INCLUDE_PRIVATE_REPOS"),
+        default=bool(metrics_token),
+    )
+    private_allowlist = parse_allowlist(os.environ.get("PRIVATE_REPO_ALLOWLIST"))
+    active_days = int(os.environ.get("ACTIVE_DAYS") or "90")
+    max_active_repos = int(os.environ.get("MAX_ACTIVE_REPOS") or "3")
+
     if args.demo or not token:
         data = build_demo_data(args.username)
         mode = "demo"
     else:
-        data = fetch_github_data(args.username, token)
+        data = fetch_github_data(
+            args.username,
+            token,
+            include_private_repos=include_private,
+            private_allowlist=private_allowlist,
+        )
         mode = "live"
 
     out_dir = Path(args.out_dir)
@@ -572,6 +1487,16 @@ def main() -> None:
     (out_dir / "pilot-about.svg").write_text(render_pilot_about_svg(data), encoding="utf-8")
     (out_dir / "flight-log.svg").write_text(render_flight_log_svg(data), encoding="utf-8")
     print(f"Generated profile SVGs ({mode} mode) in {out_dir}")
+
+    if args.readme:
+        update_readme(
+            Path(args.readme),
+            data,
+            include_private_repos=include_private or mode == "demo",
+            private_allowlist=private_allowlist,
+            active_days=active_days,
+            max_active_repos=max_active_repos,
+        )
 
 
 if __name__ == "__main__":
