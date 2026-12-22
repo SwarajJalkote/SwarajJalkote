@@ -32,6 +32,7 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
       totalCount
     }
     contributionsCollection(from: $from, to: $to) {
+      restrictedContributionsCount
       contributionCalendar {
         totalContributions
         weeks {
@@ -121,59 +122,65 @@ CAT_LANG = "Languages & Backend Frameworks"
 CAT_CLOUD = "Cloud, Data & Infrastructure"
 CAT_TOOLS = "Tools"
 
+AWS_LOGO_DATA_URI = (
+    "data:image/svg%2Bxml;base64,"
+    "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI%2BPHBhdGggZD0iTTcgMTMuNWEzLjUgMy41IDAgMCAxIC40LTdBNC41IDQuNSAwIDAgMSAxNiA3LjVhMyAzIDAgMCAxIC41IDZIN3oiIGZpbGw9IiNGRjk5MDAiLz48cGF0aCBkPSJNNC41IDE2LjVjNC41IDMgMTAuNSAzIDE1IDAiIHN0cm9rZT0iI0ZGOTkwMCIgc3Ryb2tlLXdpZHRoPSIxLjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xNy4yIDE1LjZsMi41LjgtLjkgMi40IiBzdHJva2U9IiNGRjk5MDAiIHN0cm9rZS13aWR0aD0iMS43IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D"
+)
+
 # Canonical skill badge catalog: key -> (category, label, badge_color, logo, logo_color)
+# Uses dark cockpit #0b1020 pill backgrounds with vibrant brand-colored vector logos.
 BADGE_CATALOG: dict[str, tuple[str, str, str, str, str]] = {
     # Languages & Backend Frameworks
-    "python": (CAT_LANG, "Python", "3670A0", "python", "ffdd54"),
-    "rust": (CAT_LANG, "Rust", "000000", "rust", "white"),
-    "kotlin": (CAT_LANG, "Kotlin", "7F52FF", "kotlin", "white"),
-    "go": (CAT_LANG, "Go", "00ADD8", "go", "white"),
-    "typescript": (CAT_LANG, "TypeScript", "3178C6", "typescript", "white"),
-    "javascript": (CAT_LANG, "JavaScript", "F7DF1E", "javascript", "black"),
-    "java": (CAT_LANG, "Java", "ED8B00", "openjdk", "white"),
-    "dart": (CAT_LANG, "Dart", "0175C2", "dart", "white"),
-    "c++": (CAT_LANG, "C++", "00599C", "cplusplus", "white"),
-    "c": (CAT_LANG, "C", "A8B9CC", "c", "black"),
-    "shell": (CAT_LANG, "Shell", "121011", "gnu-bash", "white"),
-    "fastapi": (CAT_LANG, "FastAPI", "005571", "fastapi", "white"),
-    "django": (CAT_LANG, "Django", "092E20", "django", "white"),
-    "django rest": (CAT_LANG, "Django REST", "ff1709", "django", "white"),
-    "flask": (CAT_LANG, "Flask", "000000", "flask", "white"),
-    "graphql": (CAT_LANG, "GraphQL", "E10098", "graphql", "white"),
-    "flutter": (CAT_LANG, "Flutter", "02569B", "flutter", "white"),
-    "android": (CAT_LANG, "Android", "3DDC84", "android", "white"),
-    "jetpack compose": (CAT_LANG, "Jetpack Compose", "4285F4", "jetpackcompose", "white"),
-    "react": (CAT_LANG, "React", "20232A", "react", "61DAFB"),
-    "next.js": (CAT_LANG, "Next.js", "000000", "nextdotjs", "white"),
-    "node.js": (CAT_LANG, "Node.js", "339933", "nodedotjs", "white"),
-    "tokio": (CAT_LANG, "Tokio", "000000", "rust", "white"),
-    "axum": (CAT_LANG, "Axum", "000000", "rust", "white"),
-    "spring boot": (CAT_LANG, "Spring Boot", "6DB33F", "springboot", "white"),
+    "python": (CAT_LANG, "Python", "0b1020", "python", "FFD43B"),
+    "rust": (CAT_LANG, "Rust", "0b1020", "rust", "dea584"),
+    "kotlin": (CAT_LANG, "Kotlin", "0b1020", "kotlin", "A97BFF"),
+    "go": (CAT_LANG, "Go", "0b1020", "go", "00ADD8"),
+    "typescript": (CAT_LANG, "TypeScript", "0b1020", "typescript", "3178C6"),
+    "javascript": (CAT_LANG, "JavaScript", "0b1020", "javascript", "F7DF1E"),
+    "java": (CAT_LANG, "Java", "0b1020", "openjdk", "F89820"),
+    "dart": (CAT_LANG, "Dart", "0b1020", "dart", "0175C2"),
+    "c++": (CAT_LANG, "C++", "0b1020", "cplusplus", "00599C"),
+    "c": (CAT_LANG, "C", "0b1020", "c", "A8B9CC"),
+    "shell": (CAT_LANG, "Shell", "0b1020", "gnu-bash", "4EAA25"),
+    "fastapi": (CAT_LANG, "FastAPI", "0b1020", "fastapi", "009688"),
+    "django": (CAT_LANG, "Django", "0b1020", "django", "44B78B"),
+    "django rest": (CAT_LANG, "Django REST", "0b1020", "django", "FF4D4F"),
+    "flask": (CAT_LANG, "Flask", "0b1020", "flask", "e2e8f0"),
+    "graphql": (CAT_LANG, "GraphQL", "0b1020", "graphql", "E10098"),
+    "flutter": (CAT_LANG, "Flutter", "0b1020", "flutter", "54C5F8"),
+    "android": (CAT_LANG, "Android", "0b1020", "android", "3DDC84"),
+    "jetpack compose": (CAT_LANG, "Jetpack Compose", "0b1020", "jetpackcompose", "4285F4"),
+    "react": (CAT_LANG, "React", "0b1020", "react", "61DAFB"),
+    "next.js": (CAT_LANG, "Next.js", "0b1020", "nextdotjs", "e2e8f0"),
+    "node.js": (CAT_LANG, "Node.js", "0b1020", "nodedotjs", "5FA04E"),
+    "tokio": (CAT_LANG, "Tokio", "0b1020", "rust", "e2e8f0"),
+    "axum": (CAT_LANG, "Axum", "0b1020", "rust", "22d3ee"),
+    "spring boot": (CAT_LANG, "Spring Boot", "0b1020", "springboot", "6DB33F"),
     # Cloud, Data & Infrastructure
-    "aws": (CAT_CLOUD, "AWS", "FF9900", "amazonaws", "white"),
-    "docker": (CAT_CLOUD, "Docker", "0db7ed", "docker", "white"),
-    "kubernetes": (CAT_CLOUD, "Kubernetes", "326CE5", "kubernetes", "white"),
-    "terraform": (CAT_CLOUD, "Terraform", "7B42BC", "terraform", "white"),
-    "postgresql": (CAT_CLOUD, "PostgreSQL", "316192", "postgresql", "white"),
-    "redis": (CAT_CLOUD, "Redis", "DD0031", "redis", "white"),
-    "mongodb": (CAT_CLOUD, "MongoDB", "4ea94b", "mongodb", "white"),
-    "mysql": (CAT_CLOUD, "MySQL", "005C84", "mysql", "white"),
-    "sqlite": (CAT_CLOUD, "SQLite", "07405e", "sqlite", "white"),
-    "kafka": (CAT_CLOUD, "Apache Kafka", "231F20", "apachekafka", "white"),
-    "nginx": (CAT_CLOUD, "Nginx", "009639", "nginx", "white"),
-    "linux": (CAT_CLOUD, "Linux", "FCC624", "linux", "black"),
-    "firebase": (CAT_CLOUD, "Firebase", "FFCA28", "firebase", "black"),
-    "supabase": (CAT_CLOUD, "Supabase", "3ECF8E", "supabase", "white"),
+    "aws": (CAT_CLOUD, "AWS", "0b1020", AWS_LOGO_DATA_URI, "FF9900"),
+    "docker": (CAT_CLOUD, "Docker", "0b1020", "docker", "2496ED"),
+    "kubernetes": (CAT_CLOUD, "Kubernetes", "0b1020", "kubernetes", "326CE5"),
+    "terraform": (CAT_CLOUD, "Terraform", "0b1020", "terraform", "844FBA"),
+    "postgresql": (CAT_CLOUD, "PostgreSQL", "0b1020", "postgresql", "4169E1"),
+    "redis": (CAT_CLOUD, "Redis", "0b1020", "redis", "FF4438"),
+    "mongodb": (CAT_CLOUD, "MongoDB", "0b1020", "mongodb", "47A248"),
+    "mysql": (CAT_CLOUD, "MySQL", "0b1020", "mysql", "4479A1"),
+    "sqlite": (CAT_CLOUD, "SQLite", "0b1020", "sqlite", "38BDF8"),
+    "kafka": (CAT_CLOUD, "Apache Kafka", "0b1020", "apachekafka", "e2e8f0"),
+    "nginx": (CAT_CLOUD, "Nginx", "0b1020", "nginx", "009639"),
+    "linux": (CAT_CLOUD, "Linux", "0b1020", "linux", "FCC624"),
+    "firebase": (CAT_CLOUD, "Firebase", "0b1020", "firebase", "FFCA28"),
+    "supabase": (CAT_CLOUD, "Supabase", "0b1020", "supabase", "3ECF8E"),
     # Tools
-    "github actions": (CAT_TOOLS, "GitHub Actions", "2088FF", "githubactions", "white"),
-    "postman": (CAT_TOOLS, "Postman", "FF6C37", "postman", "white"),
-    "swagger": (CAT_TOOLS, "Swagger", "85EA2D", "swagger", "black"),
-    "figma": (CAT_TOOLS, "Figma", "F24E1E", "figma", "white"),
-    "notion": (CAT_TOOLS, "Notion", "000000", "notion", "white"),
-    "gradle": (CAT_TOOLS, "Gradle", "02303A", "gradle", "white"),
-    "cargo": (CAT_TOOLS, "Cargo", "000000", "rust", "white"),
-    "poetry": (CAT_TOOLS, "Poetry", "60A5FA", "poetry", "white"),
-    "uv": (CAT_TOOLS, "uv", "DE5FE9", "uv", "white"),
+    "github actions": (CAT_TOOLS, "GitHub Actions", "0b1020", "githubactions", "2088FF"),
+    "postman": (CAT_TOOLS, "Postman", "0b1020", "postman", "FF6C37"),
+    "swagger": (CAT_TOOLS, "Swagger", "0b1020", "swagger", "85EA2D"),
+    "figma": (CAT_TOOLS, "Figma", "0b1020", "figma", "F24E1E"),
+    "notion": (CAT_TOOLS, "Notion", "0b1020", "notion", "e2e8f0"),
+    "gradle": (CAT_TOOLS, "Gradle", "0b1020", "gradle", "4ADE80"),
+    "cargo": (CAT_TOOLS, "Cargo", "0b1020", "rust", "dea584"),
+    "poetry": (CAT_TOOLS, "Poetry", "0b1020", "poetry", "60A5FA"),
+    "uv": (CAT_TOOLS, "uv", "0b1020", "uv", "DE5FE9"),
 }
 
 # Topic aliases -> canonical BADGE_CATALOG keys
@@ -316,6 +323,12 @@ def fetch_repo_manifests(username: str, token: str, repo_names: list[str]) -> di
               gradleKts: object(expression: "HEAD:build.gradle.kts") {{ ... on Blob {{ text }} }}
               gradle: object(expression: "HEAD:build.gradle") {{ ... on Blob {{ text }} }}
               appGradleKts: object(expression: "HEAD:app/build.gradle.kts") {{ ... on Blob {{ text }} }}
+              androidGradleKts: object(expression: "HEAD:android/app/build.gradle.kts") {{ ... on Blob {{ text }} }}
+              backendPyproject: object(expression: "HEAD:backend/pyproject.toml") {{ ... on Blob {{ text }} }}
+              backendReqs: object(expression: "HEAD:backend/requirements.txt") {{ ... on Blob {{ text }} }}
+              webPkg: object(expression: "HEAD:web/package.json") {{ ... on Blob {{ text }} }}
+              frontendPkg: object(expression: "HEAD:frontend/package.json") {{ ... on Blob {{ text }} }}
+              tauriCargo: object(expression: "HEAD:src-tauri/Cargo.toml") {{ ... on Blob {{ text }} }}
               pubspec: object(expression: "HEAD:pubspec.yaml") {{ ... on Blob {{ text }} }}
               gomod: object(expression: "HEAD:go.mod") {{ ... on Blob {{ text }} }}
             }}
@@ -582,6 +595,110 @@ def fetch_github_data(
     )
 
 
+def merge_calendar_private_activity(
+    commits: list[dict[str, Any]],
+    weeks: list[dict[str, Any]],
+    *,
+    restricted_contributions: int,
+    as_of: dt.date,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Fill recent Flight Log rows from anonymous private calendar activity when private repos aren't read."""
+    if restricted_contributions <= 0:
+        return commits[:limit]
+
+    public_dates = {
+        parsed
+        for c in commits
+        if not c.get("isPrivate") and (parsed := parse_pushed_date(c.get("committedDate", ""))) is not None
+    }
+    by_date: dict[dt.date, int] = {}
+    for week in weeks:
+        for day in week.get("contributionDays", []):
+            raw_date = day.get("date")
+            if not raw_date:
+                continue
+            parsed = dt.date.fromisoformat(raw_date)
+            if parsed <= as_of:
+                by_date[parsed] = max(by_date.get(parsed, 0), int(day.get("contributionCount") or 0))
+
+    synthetic: list[dict[str, Any]] = []
+    for day, count in sorted(by_date.items(), reverse=True):
+        if count <= 0 or day in public_dates:
+            continue
+        iso = f"{day.isoformat()}T00:00:00Z"
+        noun = "contribution" if count == 1 else "contributions"
+        synthetic.append(
+            {
+                "repo": "private",
+                "message": f"{count} private {noun}",
+                "committedDate": iso,
+                "date": _format_short_date(iso, current_year=as_of.year),
+                "url": "",
+                "isPrivate": True,
+                "masked": True,
+                "additions": 0,
+                "deletions": 0,
+            }
+        )
+        if len(synthetic) >= limit:
+            break
+
+    merged = list(commits) + synthetic
+    merged.sort(key=lambda c: c.get("committedDate", ""), reverse=True)
+    return merged[:limit]
+
+
+def apply_power_ups_override(raw_override: str | None) -> list[dict[str, Any]]:
+    """Parse optional comma-separated POWER_UPS override (e.g. 'Rust,Python,Kotlin,TypeScript')."""
+    if not raw_override:
+        return []
+    lang_colors = {
+        "python": ("Python", "#3572A5"),
+        "rust": ("Rust", "#dea584"),
+        "kotlin": ("Kotlin", "#A97BFF"),
+        "typescript": ("TypeScript", "#3178C6"),
+        "javascript": ("JavaScript", "#F7DF1E"),
+        "go": ("Go", "#00ADD8"),
+        "java": ("Java", "#ED8B00"),
+        "dart": ("Dart", "#00B4AB"),
+        "c++": ("C++", "#00599C"),
+        "c": ("C", "#A8B9CC"),
+        "shell": ("Shell", "#4EAA25"),
+        "fastapi": ("FastAPI", "#009688"),
+        "django": ("Django", "#44B78B"),
+        "flask": ("Flask", "#e2e8f0"),
+        "graphql": ("GraphQL", "#E10098"),
+        "flutter": ("Flutter", "#54C5F8"),
+        "docker": ("Docker", "#2496ED"),
+        "aws": ("AWS", "#FF9900"),
+        "postgresql": ("PostgreSQL", "#4169E1"),
+        "redis": ("Redis", "#FF4438"),
+        "mongodb": ("MongoDB", "#47A248"),
+    }
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for part in raw_override.split(","):
+        cleaned = part.strip()
+        if not cleaned:
+            continue
+        key = canonicalize_skill(cleaned)
+        if key in seen:
+            continue
+        seen.add(key)
+        if key in lang_colors:
+            name, color = lang_colors[key]
+        elif key in BADGE_CATALOG:
+            _, name, _, _, logo_color = BADGE_CATALOG[key]
+            color = f"#{logo_color.lstrip('#')}"
+        else:
+            name, color = cleaned, "#22d3ee"
+        items.append({"name": name, "color": color, "size": 1})
+        if len(items) == 4:
+            break
+    return items
+
+
 def normalize_user_data(
     user: dict[str, Any],
     today: dt.date | None = None,
@@ -592,17 +709,22 @@ def normalize_user_data(
 ) -> dict[str, Any]:
     """Transform raw GraphQL user response into rendering metrics."""
     as_of = today or dt.datetime.now(dt.timezone.utc).date()
-    calendar = user["contributionsCollection"]["contributionCalendar"]
+    collection = user["contributionsCollection"]
+    restricted_contributions = int(collection.get("restrictedContributionsCount") or 0)
+    calendar = collection["contributionCalendar"]
     weeks = calendar["weeks"]
 
     lang_totals: dict[str, dict[str, Any]] = {}
     total_stars = 0
     public_repo_count = 0
+    private_repo_count = 0
     repos: list[dict[str, Any]] = []
 
     for node in user["repositories"]["nodes"]:
         is_private = bool(node.get("isPrivate", False))
-        if not is_private:
+        if is_private:
+            private_repo_count += 1
+        else:
             public_repo_count += 1
             total_stars += node.get("stargazerCount", 0)
 
@@ -632,15 +754,65 @@ def normalize_user_data(
             }
         )
 
-        if include_private_repos or not is_private:
+        if (include_private_repos or not is_private) and not node.get("isArchived"):
+            pushed_date = parse_pushed_date(node.get("pushedAt") or "")
+            if pushed_date is not None:
+                age_days = max(0, (as_of - pushed_date).days)
+                if age_days <= 30:
+                    recency_weight = 3.0
+                elif age_days <= 90:
+                    recency_weight = 1.75
+                elif age_days <= 180:
+                    recency_weight = 1.0
+                else:
+                    recency_weight = 0.35
+            else:
+                recency_weight = 0.5
+
+            seen_repo_langs: set[str] = set()
             for edge in lang_edges:
                 lang_name = edge["node"]["name"]
+                lang_lower = lang_name.lower()
+                if lang_lower in IGNORED_LANGUAGES:
+                    continue
+                size = max(0, int(edge["size"] or 0))
+                if size <= 0:
+                    continue
+                seen_repo_langs.add(lang_lower)
                 lang_color = edge["node"].get("color") or "#22d3ee"
-                entry = lang_totals.setdefault(lang_name, {"name": lang_name, "color": lang_color, "size": 0})
-                entry["size"] += edge["size"]
+                entry = lang_totals.setdefault(lang_name, {"name": lang_name, "color": lang_color, "size": 0.0})
+                # Sub-linear byte weight * recency multiplier keeps newly active apps visible.
+                entry["size"] += (size ** 0.5) * recency_weight
+
+            # Manifest fallback when GitHub hasn't indexed language bytes on a new repo yet.
+            repo_manifest = (manifests or {}).get(node["name"], {})
+            tree_entries = {
+                e["name"].lower()
+                for e in (repo_manifest.get("tree") or {}).get("entries", [])
+                if e.get("name")
+            }
+            manifest_seeds = [
+                ("Rust", "#dea584", "cargo.toml" in tree_entries or bool((repo_manifest.get("tauriCargo") or {}).get("text"))),
+                ("Go", "#00ADD8", "go.mod" in tree_entries),
+                ("Dart", "#00B4AB", "pubspec.yaml" in tree_entries),
+                ("Kotlin", "#A97BFF", bool((repo_manifest.get("androidGradleKts") or {}).get("text")) or bool((repo_manifest.get("appGradleKts") or {}).get("text"))),
+            ]
+            for seed_name, seed_color, present in manifest_seeds:
+                if present and seed_name.lower() not in seen_repo_langs:
+                    entry = lang_totals.setdefault(seed_name, {"name": seed_name, "color": seed_color, "size": 0.0})
+                    entry["size"] += 45.0 * recency_weight
 
     languages = sorted(lang_totals.values(), key=lambda x: x["size"], reverse=True)[:4]
     avatar_data_uri = fetch_avatar_data_uri(user.get("avatarUrl"))
+
+    final_commits = recent_commits or []
+    if (not include_private_repos or private_repo_count == 0) and restricted_contributions > 0:
+        final_commits = merge_calendar_private_activity(
+            final_commits,
+            weeks,
+            restricted_contributions=restricted_contributions,
+            as_of=as_of,
+        )
 
     return {
         "login": user["login"],
@@ -651,13 +823,15 @@ def normalize_user_data(
         "avatarDataUri": avatar_data_uri,
         "followers": user["followers"]["totalCount"],
         "repoCount": public_repo_count,
+        "privateRepoCount": private_repo_count,
+        "restrictedContributions": restricted_contributions,
         "totalStars": total_stars,
         "totalContributions": calendar["totalContributions"],
         "weeks": weeks,
         "languages": languages,
         "repos": repos,
         "manifests": manifests or {},
-        "recentCommits": recent_commits or [],
+        "recentCommits": final_commits,
         "today": as_of.isoformat(),
         "year": as_of.year,
     }
@@ -721,7 +895,9 @@ def build_demo_data(username: str) -> dict[str, Any]:
         "location": "India",
         "avatarDataUri": None,
         "followers": 24,
-        "repoCount": 18,
+        "repoCount": 6,
+        "privateRepoCount": 0,
+        "restrictedContributions": 237,
         "totalStars": 12,
         "totalContributions": total,
         "weeks": weeks,
@@ -970,11 +1146,16 @@ def render_flight_grid_svg(data: dict[str, Any]) -> str:
 
 
 def render_pilot_about_svg(data: dict[str, Any]) -> str:
-    """Render 880x230 pilot profile bio card."""
-    bio_lines = textwrap.wrap(data["bio"], width=58)[:2]
+    """Render 880px-wide pilot profile bio card."""
+    bio_lines = textwrap.wrap(data["bio"], width=66)[:3]
+    extra_line = len(bio_lines) > 2
+    height = 246 if extra_line else 230
+    meta_y = 212 if extra_line else 190
+    avatar_cy = height // 2
+
     bio_svg = []
     for idx, line in enumerate(bio_lines):
-        by = 140 + idx * 24
+        by = 138 + idx * 24
         bio_svg.append(
             f'<text x="36" y="{by}" fill="#e2e8f0" fill-opacity=".86" '
             f'font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Helvetica Neue\',sans-serif" '
@@ -986,27 +1167,37 @@ def render_pilot_about_svg(data: dict[str, Any]) -> str:
         meta_parts.append(data["location"])
     if data["company"]:
         meta_parts.append(data["company"])
-    meta_parts.append(f"{data['repoCount']} public repositories")
+    public_count = data["repoCount"]
+    private_count = int(data.get("privateRepoCount") or 0)
+    restricted_count = int(data.get("restrictedContributions") or 0)
+    if private_count > 0:
+        repo_word = "repo" if private_count == 1 else "repos"
+        meta_parts.append(f"{public_count} public · {private_count} private {repo_word}")
+    elif restricted_count > 0:
+        meta_parts.append(f"{public_count} public · * private repos")
+    else:
+        repo_word = "repository" if public_count == 1 else "repositories"
+        meta_parts.append(f"{public_count} public {repo_word}")
     meta_text = "  ·  ".join(meta_parts)
 
     initials = "".join(part[0].upper() for part in data["name"].split()[:2]) or data["login"][:2].upper()
-    avatar_el = avatar_markup(782, 123, 62, "aboutAvatarClip", data["avatarDataUri"], initials)
+    avatar_el = avatar_markup(782, avatar_cy, 62, "aboutAvatarClip", data["avatarDataUri"], initials)
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="230" viewBox="0 0 880 230" role="img" aria-label="Profile overview for {html.escape(data['name'])}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="880" height="{height}" viewBox="0 0 880 {height}" role="img" aria-label="Profile overview for {html.escape(data['name'])}">
   <defs>
     {avatar_el.split('<image')[0] if '<clipPath' in avatar_el else ''}
   </defs>
 
-  <rect x="0.5" y="0.5" width="879" height="229" rx="18" fill="#05060f" stroke="#1e293b"/>
+  <rect x="0.5" y="0.5" width="879" height="{height - 1}" rx="18" fill="#05060f" stroke="#1e293b"/>
 
   <text x="36" y="52" fill="#22d3ee" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="12" font-weight="700" letter-spacing=".2em">PILOT</text>
   <text x="36" y="104" fill="#e2e8f0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="30" font-weight="800" letter-spacing="-.02em">{html.escape(data['name'])}</text>
 
   {"".join(bio_svg)}
 
-  <text x="36" y="190" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="13">{html.escape(meta_text)}</text>
+  <text x="36" y="{meta_y}" fill="#94a3b8" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="13">{html.escape(meta_text)}</text>
 
-  <circle cx="782" cy="123" r="64" fill="none" stroke="#22d3ee" stroke-width="4"/>
+  <circle cx="782" cy="{avatar_cy}" r="64" fill="none" stroke="#22d3ee" stroke-width="4"/>
   {('<image' + avatar_el.split('<image')[1]) if '<image' in avatar_el else avatar_el}
 </svg>
 """
@@ -1265,13 +1456,17 @@ def render_flight_log_svg(data: dict[str, Any]) -> str:
 
 
 def format_shields_badge(label: str, color: str, logo: str = "", logo_color: str = "white") -> str:
-    """Build a flat-square shields.io markdown badge."""
-    clean_color = color.lstrip("#") or "334155"
+    """Build a dark-cockpit for-the-badge shields.io markdown badge."""
+    clean_color = color.lstrip("#") or "0b1020"
     encoded_label = urllib.parse.quote(label.replace("-", "--"), safe="")
-    params = ["style=flat-square"]
+    params = ["style=for-the-badge"]
     if logo:
-        params.append(f"logo={urllib.parse.quote(logo, safe='')}")
-        params.append(f"logoColor={urllib.parse.quote(logo_color, safe='')}")
+        if logo.startswith("data:"):
+            # Pre-encoded SVG data URIs must keep their encoding intact.
+            params.append(f"logo={logo}")
+        else:
+            params.append(f"logo={urllib.parse.quote(logo, safe='')}")
+            params.append(f"logoColor={urllib.parse.quote(logo_color.lstrip('#'), safe='')}")
     return f"![{label}](https://img.shields.io/badge/{encoded_label}-{clean_color}?{'&'.join(params)})"
 
 
@@ -1405,7 +1600,23 @@ def discover_stack(
             add_skill("github actions", is_recent=is_recent)
 
         blob_texts = []
-        for field in ("cargo", "pyproject", "reqs", "pkg", "gradleKts", "gradle", "appGradleKts", "pubspec", "gomod"):
+        for field in (
+            "cargo",
+            "tauriCargo",
+            "pyproject",
+            "backendPyproject",
+            "reqs",
+            "backendReqs",
+            "pkg",
+            "webPkg",
+            "frontendPkg",
+            "gradleKts",
+            "gradle",
+            "appGradleKts",
+            "androidGradleKts",
+            "pubspec",
+            "gomod",
+        ):
             blob = manifest.get(field)
             if isinstance(blob, dict) and blob.get("text"):
                 blob_texts.append(blob["text"])
@@ -1587,10 +1798,11 @@ def main() -> None:
     token = metrics_token or os.environ.get("GITHUB_TOKEN")
     include_private = parse_bool_env(
         os.environ.get("INCLUDE_PRIVATE_REPOS"),
-        default=bool(metrics_token),
+        default=False,
     )
     private_allowlist = parse_allowlist(os.environ.get("PRIVATE_REPO_ALLOWLIST"))
     private_commit_mode = (os.environ.get("PRIVATE_COMMIT_MODE") or "masked").strip().lower()
+    power_ups_override = apply_power_ups_override(os.environ.get("POWER_UPS"))
     active_days = int(os.environ.get("ACTIVE_DAYS") or "90")
     max_active_repos = int(os.environ.get("MAX_ACTIVE_REPOS") or "3")
 
@@ -1607,6 +1819,9 @@ def main() -> None:
         )
         mode = "live"
 
+    if power_ups_override:
+        data["languages"] = power_ups_override
+
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1614,6 +1829,13 @@ def main() -> None:
     (out_dir / "pilot-about.svg").write_text(render_pilot_about_svg(data), encoding="utf-8")
     (out_dir / "flight-log.svg").write_text(render_flight_log_svg(data), encoding="utf-8")
     print(f"Generated profile SVGs ({mode} mode) in {out_dir}")
+    if mode == "live":
+        lang_names = [l["name"] for l in data.get("languages", [])]
+        private_label = str(data["privateRepoCount"]) if data.get("privateRepoCount", 0) > 0 else ("*" if data.get("restrictedContributions", 0) > 0 else "0")
+        print(
+            f"Telemetry: {data['repoCount']} public, {private_label} private repos | "
+            f"private_contributions={data.get('restrictedContributions', 0)} | languages={lang_names}"
+        )
 
     if args.readme:
         update_readme(

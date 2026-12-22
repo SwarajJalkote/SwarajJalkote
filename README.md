@@ -41,28 +41,28 @@
 
 <!-- FLIGHT_LOADOUT:START -->
 **Languages & Backend Frameworks**  
-![Python](https://img.shields.io/badge/Python-3670A0?style=flat-square&logo=python&logoColor=ffdd54)
-![Rust](https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=flat-square&logo=fastapi&logoColor=white)
-![Django](https://img.shields.io/badge/Django-092E20?style=flat-square&logo=django&logoColor=white)
-![DjangoREST](https://img.shields.io/badge/Django%20REST-ff1709?style=flat-square&logo=django&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white)
-![GraphQL](https://img.shields.io/badge/GraphQL-E10098?style=flat-square&logo=graphql&logoColor=white)
-![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
+![Python](https://img.shields.io/badge/Python-0b1020?style=for-the-badge&logo=python&logoColor=FFD43B)
+![Rust](https://img.shields.io/badge/Rust-0b1020?style=for-the-badge&logo=rust&logoColor=dea584)
+![FastAPI](https://img.shields.io/badge/FastAPI-0b1020?style=for-the-badge&logo=fastapi&logoColor=009688)
+![Django](https://img.shields.io/badge/Django-0b1020?style=for-the-badge&logo=django&logoColor=44B78B)
+![Django REST](https://img.shields.io/badge/Django%20REST-0b1020?style=for-the-badge&logo=django&logoColor=FF4D4F)
+![Flask](https://img.shields.io/badge/Flask-0b1020?style=for-the-badge&logo=flask&logoColor=e2e8f0)
+![GraphQL](https://img.shields.io/badge/GraphQL-0b1020?style=for-the-badge&logo=graphql&logoColor=E10098)
+![Flutter](https://img.shields.io/badge/Flutter-0b1020?style=for-the-badge&logo=flutter&logoColor=54C5F8)
 
 **Cloud, Data & Infrastructure**  
-![AWS](https://img.shields.io/badge/AWS-FF9900?style=flat-square&logo=amazonaws&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-0db7ed?style=flat-square&logo=docker&logoColor=white)
-![Postgres](https://img.shields.io/badge/PostgreSQL-316192?style=flat-square&logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DD0031?style=flat-square&logo=redis&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-4ea94b?style=flat-square&logo=mongodb&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-005C84?style=flat-square&logo=mysql&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-07405e?style=flat-square&logo=sqlite&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
+![AWS](https://img.shields.io/badge/AWS-0b1020?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI%2BPHBhdGggZD0iTTcgMTMuNWEzLjUgMy41IDAgMCAxIC40LTdBNC41IDQuNSAwIDAgMSAxNiA3LjVhMyAzIDAgMCAxIC41IDZIN3oiIGZpbGw9IiNGRjk5MDAiLz48cGF0aCBkPSJNNC41IDE2LjVjNC41IDMgMTAuNSAzIDE1IDAiIHN0cm9rZT0iI0ZGOTkwMCIgc3Ryb2tlLXdpZHRoPSIxLjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xNy4yIDE1LjZsMi41LjgtLjkgMi40IiBzdHJva2U9IiNGRjk5MDAiIHN0cm9rZS13aWR0aD0iMS43IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
+![Docker](https://img.shields.io/badge/Docker-0b1020?style=for-the-badge&logo=docker&logoColor=2496ED)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0b1020?style=for-the-badge&logo=postgresql&logoColor=4169E1)
+![Redis](https://img.shields.io/badge/Redis-0b1020?style=for-the-badge&logo=redis&logoColor=FF4438)
+![MongoDB](https://img.shields.io/badge/MongoDB-0b1020?style=for-the-badge&logo=mongodb&logoColor=47A248)
+![MySQL](https://img.shields.io/badge/MySQL-0b1020?style=for-the-badge&logo=mysql&logoColor=4479A1)
+![SQLite](https://img.shields.io/badge/SQLite-0b1020?style=for-the-badge&logo=sqlite&logoColor=38BDF8)
+![Linux](https://img.shields.io/badge/Linux-0b1020?style=for-the-badge&logo=linux&logoColor=FCC624)
 
 **Tools**  
-![Postman](https://img.shields.io/badge/Postman-FF6C37?style=flat-square&logo=postman&logoColor=white)
-![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=flat-square&logo=swagger&logoColor=black)
-![Figma](https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white)
-![Notion](https://img.shields.io/badge/Notion-000000?style=flat-square&logo=notion&logoColor=white)
+![Postman](https://img.shields.io/badge/Postman-0b1020?style=for-the-badge&logo=postman&logoColor=FF6C37)
+![Swagger](https://img.shields.io/badge/Swagger-0b1020?style=for-the-badge&logo=swagger&logoColor=85EA2D)
+![Figma](https://img.shields.io/badge/Figma-0b1020?style=for-the-badge&logo=figma&logoColor=F24E1E)
+![Notion](https://img.shields.io/badge/Notion-0b1020?style=for-the-badge&logo=notion&logoColor=e2e8f0)
 <!-- FLIGHT_LOADOUT:END -->
