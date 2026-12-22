@@ -73,7 +73,7 @@ Approximate boxes in the 1365×768 master image (x1,y1 → x2,y2). Store them as
   - `prefers-reduced-motion` pauses animation and petals.
   - Phones in portrait get a "rotate your device" hint plus a simple 2D list fallback.
 - **Content:** all text lives in a single `content.json`, separate from the scene code.
-- **Hosting:** Vercel or GitHub Pages.
+- **Hosting:** GitHub Pages from a separate repo, `SwarajJalkote.github.io`, first (free `github.io` address), then a custom domain later. See [BUILD_SPEC.md](./BUILD_SPEC.md) for the build contract and phases.
 
 ### Phases
 1. Prepare the video: loop fix, watermark removal, web encodes, poster (section 5).
@@ -230,6 +230,7 @@ Use `cafe-master.png` as the first frame and ask for one region at a time, with 
 - Final video at 1080p.
 - Font: Silkscreen.
 - Fix the "Experience" sign typo in the image and regenerate.
+- Site lives in a separate repo (`SwarajJalkote.github.io`), hosted on GitHub Pages first, custom domain later. Vite + TypeScript, no UI framework.
 - Certifications come from the public Credly profile, fetched at build time (AWS Cloud Practitioner has its own public Credly badge).
 - Jazz: royalty-free track. Candidates are Pixabay Music or the Free Music Archive. Choose one when scaffolding and record its license and any required attribution in the repo.
 - Projects: personal projects only. The tab ships empty with an empty-state and fills from `projects.json` once projects are open-sourced.
