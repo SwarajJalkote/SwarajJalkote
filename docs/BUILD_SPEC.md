@@ -37,17 +37,20 @@ tests/e2e/*.spec.ts
 docs/              (copied from the profile repo)
 ```
 - Import media from `src/media/` so Vite hashes the filenames. GitHub Pages sends short cache headers, and hashed names avoid stale files.
-- Keep stable source filenames (`cafe-loop.webm`, `cafe-loop.mp4`, `cafe-poster.webp`). The final 1080p video replaces the stand-in by overwriting those files.
+- Keep stable source filenames (`cafe-loop.webm`, `cafe-loop.mp4`, `cafe-poster.webp`). If the video is ever regenerated, overwrite those files.
 - Rename `content.draft.json` → `content.json` and `hotspots.draft.json` → `hotspots.json` in `src/content/`. Keep the underscore notes until the copy is approved.
 
 ## 3. Assets
-| Asset | Now | Final |
-|---|---|---|
-| Video | Stand-in: build `cafe-loop.mp4` and `.webm` from `docs/reference/cafe-master-source.mp4` using the commands in PORTFOLIO_PLAN section 5 | Regenerated 1080p loop (PORTFOLIO_PLAN "Regenerate the final video") |
-| Poster | Convert `cafe-master.png` to `cafe-poster.webp`, under 300 KB | Frame from the final video, same size budget |
-| Jazz | Royalty-free track, MP3, under 3 MB, looping. Record source, license and attribution in `docs/ASSET_LICENSES.md` | Same |
-| Font | Silkscreen from Google Fonts (OFL), self-hosted woff2 | Same |
-| Badges | `npm run fetch:badges` writes `src/media/badges/<credlyBadgeId>.png`. Run by hand and commit the result so builds stay deterministic. Read the IDs from `certifications.items[].credlyBadgeId`. Use the badge page's `og:image`, or the public JSON at `https://www.credly.com/users/swaraj-jalkote.8e293837/badges.json` for the Anthropic badges | Same |
+| Asset | Status |
+|---|---|
+| Video | **Ready.** `docs/reference/final/cafe-loop.mp4` and `cafe-loop.webm` (1920×1080, 9 s, no audio, seamless loop, clean text, watermark hidden). Copy into `src/media/`. Rebuild with `docs/pipeline/build-cafe-video.sh` if it is ever regenerated |
+| Poster | **Ready.** `docs/reference/final/cafe-poster.webp` (1920×1080, 247 KB). Use it as the `<video poster>`, the reduced-motion image and the list-mode header |
+| Visual target | `docs/reference/cafe-master-v2.png` (the fixed still). Hotspot percentages were measured on the earlier `cafe-master.png`, which has the same composition |
+| Jazz | Royalty-free track, MP3, under 3 MB, looping. Record source, license and attribution in `docs/ASSET_LICENSES.md` |
+| Font | Silkscreen from Google Fonts (OFL), self-hosted woff2 |
+| Badges | `npm run fetch:badges` writes `src/media/badges/<credlyBadgeId>.png`. Run by hand and commit the result so builds stay deterministic. Read the IDs from `certifications.items[].credlyBadgeId`. Use the badge page's `og:image`, or the public JSON at `https://www.credly.com/users/swaraj-jalkote.8e293837/badges.json` for the Anthropic badges |
+
+The text on signs, the chalkboard and boards is baked into the video and is correct, so the page needs no text overlays on the scene. The only text drawn in HTML is the nav bar, hotspot tooltips and panels.
 
 ## 4. Design tokens
 Approximate values sampled from `cafe-master.png`. Define them once in `tokens.css`, and refine them against the image.

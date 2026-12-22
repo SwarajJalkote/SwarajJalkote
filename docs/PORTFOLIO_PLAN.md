@@ -64,7 +64,7 @@ Approximate boxes in the 1365×768 master image (x1,y1 → x2,y2). Store them as
 
 ## 4. Tech plan
 - **Rendering:** the master image is AI-generated pixel art, so it is not on a true pixel grid. Don't use integer-scale rendering. Use a 16:9 stage (`object-fit: contain`, letterboxed with the wall/pavement colour) scaled to the viewport with `image-rendering: pixelated` or smooth scaling, whichever looks better. `overflow: hidden`, no scroll. Hotspots are percentage-positioned over the stage.
-- **Animated media:** the generated video ([cafe-master-source.mp4](./reference/cafe-master-source.mp4)) animates the whole scene, so it becomes the live background. See section 5 for the pipeline and the issues found. The HTML nav bar, hotspots, panels and audio sit on top of it.
+- **Animated media:** the generated video ([cafe-master-v2-source.mp4](./reference/cafe-master-v2-source.mp4), processed into [reference/final/](./reference/final)) animates the whole scene, so it becomes the live background. See section 5 for the pipeline and the issues found. The HTML nav bar, hotspots, panels and audio sit on top of it.
 - **Stack:** Vite + TypeScript, with plain DOM/CSS for the stage, nav, hotspots and panels (no PixiJS needed now that the video carries the animation). Add a small canvas layer only if extra petals or the day/night tint are wanted later.
 - **Optional code-driven extras:** a few petals over the panels, hearts when a cat is clicked, hover pulses on hotspots.- **Audio:** the video's own audio track is stripped. Jazz is a separate royalty-free loop (verify the license) controlled by the nav Play/Pause button. Autoplay is blocked until a user gesture, so default to paused. Remember the choice in `localStorage`.
 - **Interaction:** hover outline and cursor change on hotspots, click opens a panel, Esc closes it.
@@ -94,9 +94,9 @@ Approximate boxes in the 1365×768 master image (x1,y1 → x2,y2). Store them as
 | Audio | Has a stereo AAC track | Strip it. Use a separate jazz file with the Play/Pause button. |
 | Camera | Small drift between frames | Keep hotspot boxes a bit generous, and don't align tiny targets pixel-exactly. |
 | Cats | They move around | Use one wide cat hotspot (835–1050 × 585–680 in master coordinates). |
-| Baked-in text | Signs and chalkboard are part of the video | Decision: fix the "Expensse" typo at the source by regenerating (below). |
+| Baked-in text | Signs and chalkboard are part of the video | Fixed in the final video by pasting clean text regions (see "Final video (v2, done)"). |
 
-### Prepare the assets
+### Prepare the assets (first attempt, superseded by "Final video (v2, done)" below)
 Seamless 9 s loop (1 s crossfade of the tail into the head), no audio, plus web encodes. Tested with a static ffmpeg build: about 1.1 MB MP4 and 0.9 MB WebM, loop-seam SSIM improved to 0.969.
 ```bash
 ffmpeg -i cafe-master-source.mp4 -an -filter_complex \
@@ -111,14 +111,19 @@ ffmpeg -i cafe-loop.mp4 -c:v libvpx-vp9 -crf 34 -b:v 0 -row-mt 1 cafe-loop.webm
 ```
 The commands above work on the current 720p video and stay as the fallback. The final video is regenerated (next section), so the crossfade should no longer be needed.
 
-### Regenerate the final video (v2)
-Fixes needed: seamless loop, 1080p, corrected text, no watermark.
-1. Fix the still first: correct the Experience sign ("Expensse" → "EXPERIENCE", complete the "Certificate" label) in `cafe-master.png` and save the result as the new master image.
-2. Generate the video from that image with the same image as both the first and the last frame, if the tool supports it. Request 1080p and a loop.
+### Final video (v2, done)
+The still was fixed ([cafe-master-v2.png](./reference/cafe-master-v2.png)) and a second video was generated from it ([cafe-master-v2-source.mp4](./reference/cafe-master-v2-source.mp4), still 1280×720 with audio). What I found, and what the pipeline does about it:
 
-> Seamless looping 10-second pixel-art animation, locked camera, no zoom, no pan. Start and end on exactly the same frame as the provided image. The bearded barista slowly pours water from the gooseneck kettle over the pour-over dripper and returns to the starting pose. Steam rises gently from the espresso machine. The calico cat sits and swishes its tail, the orange cat breathes and blinks, and both end in their starting pose. Cherry blossom petals fall slowly. Lanterns flicker softly. The record player spins. Keep all signs, the navigation bar text, the chalkboard text and the "EXPERIENCE" sign exactly as in the image, with no text changes. No audio. No watermark.
+| Finding | Result |
+|---|---|
+| Still 720p | Upscaled 2× with Real-ESRGAN (`realesr-animevideov3`, runs locally in about 1 minute), then scaled to 1920×1080. Cleaner outlines than a plain Lanczos resize. |
+| Small text is garbled by the video model ("EXFERIENEE", "Pyfhon", broken tags and board text). Upscaling can't recover it | Crisp regions of the clean still are pasted over every frame (chalkboard, Experience sign, tags and certificate frame, signpost, right-wall Projects board). The regions avoid anything that moves. No text overlay is needed in the page. |
+| Gemini sparkle watermark, bottom right | Hidden with `delogo`. A faint smudge remains on the kerb, barely visible at full frame. A paid or watermark-free export would remove it completely. |
+| Loop seam (first vs last frame SSIM 0.961) | 1 s crossfade of the tail into the head. SSIM 0.976 after, with only a faint cat-tail ghost mid-fade. |
 
-3. Run the pipeline again without the crossfade: `-an`, optional `delogo`, then the MP4 and WebM encodes at 1080p (target about 3–4 MB each). Compare the last frame to the first, and the sign text in a few frames, before accepting it.
+Outputs in [reference/final/](./reference/final): `cafe-loop.mp4` (1.7 MB), `cafe-loop.webm` (1.6 MB), both 1920×1080, 24 fps, 9 s, no audio, and `cafe-poster.webp` (247 KB). Rebuild them with [pipeline/build-cafe-video.sh](./pipeline/build-cafe-video.sh), which needs ffmpeg and the Real-ESRGAN ncnn macOS build.
+
+If the video is regenerated again, re-check the patch regions in that script, because they are tied to the positions in this composition.
 
 ### Using it in the page
 - `<video autoplay muted loop playsinline preload="auto" poster="cafe-master.png">` with WebM first and MP4 as fallback. The poster gives an instant first paint and covers iOS Low Power Mode, where autoplay can be blocked.
