@@ -3,7 +3,9 @@
 ## 1. Concept
 A non-scrollable, full-viewport, 2D pixel-art Japanese cafe seen from the front. The whole cafe is visible at once. A barista brews coffee in a continuous loop while lo-fi jazz plays (the visitor can play or pause it). Cherry blossom petals fall slowly and one or two cats wander or wait by the pavement. Everything meaningful is clickable and opens a pixel-styled panel.
 
-Style reference: [cafe-v1-isometric.png](./reference/cafe-v1-isometric.png). Use it for palette, props and mood only. The final layout is a flat front view, not isometric.
+**Master image (the layout to follow):** [cafe-master.png](./reference/cafe-master.png) (1365×768). The earlier [cafe-v1-isometric.png](./reference/cafe-v1-isometric.png) is superseded and kept only as a style reference.
+
+![Master cafe scene](./reference/cafe-master.png)
 
 ## 2. Screen layout (four horizontal layers, back to front)
 
@@ -31,8 +33,42 @@ Style reference: [cafe-v1-isometric.png](./reference/cafe-v1-isometric.png). Use
 | Cats | Easter egg | Click or tap to "feed" them (hearts and a meow) |
 | Record player / nav button | Audio | Play/pause jazz |
 
+### Master image hotspot map
+Approximate boxes in the 1365×768 master image (x1,y1 → x2,y2). Store them as percentages so they scale. Refine them once the layers are cut.
+
+| Hotspot | Box | Opens |
+|---|---|---|
+| Nav tabs: About / Skills / Experience / Projects / Links & Contact | y 15–55; x 238–886 | Same panels as the objects below |
+| Jazz BGM play/pause | 1050,15 → 1340,55 | Toggles audio |
+| "About Me" sign and entrance | 108,218 → 285,260 (sign), 40,190 → 400,600 (door) | About Me |
+| Barista | 590,310 → 705,470 | About Me (short bio) |
+| Skills chalkboard | 428,213 → 538,372 | Skills |
+| Experience sign and certificate frame | 565,235 → 680,340 | Experience timeline and certifications |
+| Coffee jar shelf | 690,235 → 885,340 | Experience (one jar per employer) |
+| Maneki-neko | 535,415 → 590,495 | Impact stats |
+| Record player | 893,355 → 975,430 | Jazz play/pause |
+| Glass food case | 755,472 → 975,578 | Projects ("dishes") |
+| Projects notice board (right wall) | 1245,283 → 1330,440 | Projects |
+| Projects stand (street) | 415,510 → 555,675 | Projects |
+| Laptop on counter | 1105,430 → 1195,495 | Links (GitHub, LinkedIn, X, Credly) |
+| Open book | 1200,465 → 1255,498 | Resume / CV download |
+| Red postbox | 320,435 → 395,665 | Contact (email) |
+| Signpost | 90,500 → 170,680 | Quick nav |
+| Lounge area with bean bags | 1000,190 → 1240,440 | Languages and "Now" (currently building/learning) |
+| Cats | 835,585 → 1050,680 | Easter egg: feed them (hearts, meow) |
+
+### Fixes needed in the master image
+- The Experience wall sign reads "Expensse" and "Certificate" is cut off. Fix them in the image or overlay real text.
+- The chalkboard lists only six skills. The full list goes in the panel.
+- There is no "Links & Socials" board in this version, so Links live on the laptop and the nav.
+
 ## 4. Tech plan
-- **Rendering:** fixed low-res internal canvas (for example 480×270) scaled by integer factors to fit the viewport, letterboxed, with `image-rendering: pixelated`. `overflow: hidden`, no scroll. Hotspots are positioned in internal coordinates so they scale with the art.
+- **Rendering:** the master image is AI-generated pixel art, so it is not on a true pixel grid. Don't use integer-scale rendering. Use a 16:9 stage (`object-fit: contain`, letterboxed with the wall/pavement colour) scaled to the viewport with `image-rendering: pixelated` or smooth scaling, whichever looks better. `overflow: hidden`, no scroll. Hotspots are percentage-positioned over the stage.
+- **Animated media (GIF/video):** don't use a full-screen video as the scene. Instead:
+  - Keep the scene as a static image (or a few layers cut from it).
+  - Loop a transparent WebM (or sprite sheet) only over the barista, cats and steam regions, aligned to the boxes above.
+  - Spawn petals, lantern flicker and day/night tint in code.
+  - AI video drifts between frames, so keep each loop short, locked-camera and cropped tightly to its region. Use `<video muted loop playsinline>` with WebM + MP4 fallbacks.
 - **Stack:** Vite + TypeScript. PixiJS for layers, sprites and particles. Alternatively plain DOM with CSS `steps()` sprite animations if PixiJS feels heavy. Panels are HTML overlays styled with a pixel font.
 - **Animation:**
   - Barista pour loop, steam, a waving cat paw, a spinning record and flickering lanterns, all as sprite sheets.
@@ -70,8 +106,12 @@ Style reference: [cafe-v1-isometric.png](./reference/cafe-v1-isometric.png). Use
 
 Negative prompt, if supported: photorealistic, 3D render, perspective, anti-aliased blur, watermark, clutter, extra text.
 
-### 5c. Optional loop video (reference only)
-> "Seamless 8-second loop, locked camera, barista slowly pours water over a pour-over dripper, steam rising, petals drifting past the window, lanterns flickering softly, no camera movement, no cuts."
+### 5c. Loop video/GIF prompts (animate the master image)
+Use `cafe-master.png` as the first frame and ask for one region at a time, with a locked camera and a seamless loop.
+- **Barista:** "Seamless 6-second loop, locked camera, pixel art, the bearded barista slowly pours water from the gooseneck kettle over the pour-over dripper, steam rising from the espresso machine, nothing else moves."
+- **Cats:** "Seamless loop, locked camera, the calico cat sits and swishes its tail, the orange cat on the right breathes and blinks, nothing else moves."
+- **Ambience:** "Seamless loop, locked camera, cherry blossom petals falling slowly, lanterns flicker softly, the record player spins, nothing else moves."
+- Export on a flat or transparent background if the model allows it, otherwise crop to the region boxes above.
 
 ## 6. Open questions
 - Personal or open-source projects to feature (the CV lists work highlights only)?
