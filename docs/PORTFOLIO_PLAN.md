@@ -23,8 +23,8 @@ A non-scrollable, full-viewport, 2D pixel-art Japanese cafe seen from the front.
 | Barista (stylized, bearded, cap) | About Me | Senior Consultant, 7 yrs, backend, event-driven, cloud-native. Moving toward AI architecture and Evals. |
 | Chalkboard menu | Skills | "Menu" categories: Backend (Python, FastAPI, Flask, Django), Data and Streaming (Kafka, Postgres, MySQL, Redis, Snowflake), Cloud and DevOps (AWS, Terraform, Docker, CI/CD), AI (Claude, Evals, Agentic, Context Engineering) |
 | Coffee jar shelf, one jar per employer | Experience | Thoughtworks/MontyCloud, Pluralsight, Deloitte, TCS. Each opens a timeline card with highlights and metrics. |
-| Glass food display case | Projects | One dish per project: MSP Billing Platform (Pricing Plans, Billing Transfer), WAFR queue-driven execution control (33k+ invocations, ~90% DB CPU), FIX→Protobuf Kafka services, Pluralsight Reporting APIs, CUR/Redshift pipeline |
-| Framed certificates | Certifications | AWS Cloud Practitioner, Certified API Designer, 3 Anthropic Claude certs |
+| Glass food display case | Projects | Personal projects only, empty for now. Shows an empty-state ("fresh batch baking, open-source projects coming soon") until entries are added. |
+| Framed certificates | Certifications | 4 Anthropic Claude certs (Credly), AWS Cloud Practitioner (Credly), API Designer (API Academy) |
 | Maneki-neko | Impact stats | 90%+, 75%, 60%→95% coverage, 30+ APIs, as a count-up |
 | "Links & Socials" board | Links | LinkedIn, X, Credly, GitHub, resume download |
 | Red postbox / A-frame sign | Contact | Email and message links |
@@ -139,11 +139,11 @@ Every tab opens a full-screen panel over the live cafe. The panel and the nav sh
 ### Tabs
 | Tab | Layout |
 |---|---|
-| **About** | Short bio card, "now" line (building and learning), languages, quick facts. |
+| **About** | Short bio card, "now" line (building and learning), languages, education (B.E. Information Technology, Prof. Ram Meghe Institute of Technology & Research, 2016–2019; Diploma in Information Technology, Government Polytechnic, Washim, 2013–2016), quick facts. |
 | **Skills** | Chalkboard "menu" with grouped items (Backend, Data and Streaming, Cloud and DevOps, AI, Craft). Certifications sub-section (below). |
 | **Experience** | Own full tab screen with a moving timeline (below). |
-| **Projects** | A "display case" grid of dish cards, one per project: problem, approach, stack, impact. |
-| **Links & Contact** | LinkedIn, X, Credly, GitHub, email and resume download as link cards (laptop and postbox hotspots open this). |
+| **Projects** | Personal projects only, shown as a "display case" grid of dish cards (problem, approach, stack, repo link). Empty for now: the tab shows a pixel empty-state ("fresh batch baking, open-source projects coming soon"). Work highlights stay in Experience. Adding an entry to `projects.json` (name, summary, stack, repo URL, optional demo URL) makes it appear, with no code change. |
+| **Links & Contact** | Link cards for the items in "Links" below (laptop and postbox hotspots open this). Resume download is the open book. |
 
 ### Experience timeline
 - Horizontal wooden rail with a lantern or coffee-cup node per role, oldest to newest: TCS (2019) → Deloitte (2022) → Pluralsight (2023) → Thoughtworks/MontyCloud (2025–26).
@@ -171,7 +171,20 @@ Every tab opens a full-screen panel over the live cafe. The panel and the nav sh
     "verifyUrl": "https://www.credly.com/badges/<id>/public_url", "badgeImage": "assets/badges/<id>.png" }
   ```
 - Each badge image appears in a pixel-framed card with a "Verify" link, so the cards match the design (Credly's iframe embed wouldn't).
-- AWS Cloud Practitioner and the Certified API Designer are not on the Credly profile. Add them with their own verify links, or leave them out.
+- AWS Cloud Practitioner is a separate public Credly badge: `https://www.credly.com/badges/0e00c231-66b3-40c4-a9c8-8b0a19faa9dd/public_url` (page confirmed live). Add it with the same card format. Its image can be taken from the page's `og:image` at build time.
+- API Designer (API Academy, ID 155818569) has no Credly badge. Show it as a card with the ID and no "Verify" link, unless you have a public verify URL.
+
+### Links
+| Link | URL |
+|---|---|
+| GitHub | https://github.com/SwarajJalkote |
+| LinkedIn | https://www.linkedin.com/in/swaraj-jalkote/ |
+| X | https://twitter.com/JalkoteSwaraj |
+| Credly profile | https://www.credly.com/users/swaraj-jalkote.8e293837/badges/credly |
+| Email | swarajjalkote98@gmail.com (`mailto:` link; consider building the address in JS to reduce scraping) |
+| Resume | `Swaraj_Shailesh_Jalkote_CV_2026-12-22.pdf` (Thoughtworks CV, decided). Copy it into the site's assets when scaffolding. |
+
+The phone number in the old resume is not published.
 
 ## 7. Image-generation prompts
 
@@ -202,13 +215,15 @@ Use `cafe-master.png` as the first frame and ask for one region at a time, with 
 - Final video at 1080p.
 - Font: Silkscreen.
 - Fix the "Experience" sign typo in the image and regenerate.
-- Certifications come from the public Credly profile, fetched at build time.
+- Certifications come from the public Credly profile, fetched at build time (AWS Cloud Practitioner has its own public Credly badge).
 - Jazz: royalty-free track. Candidates are Pixabay Music or the Free Music Archive. Choose one when scaffolding and record its license and any required attribution in the repo.
+- Projects: personal projects only. The tab ships empty with an empty-state and fills from `projects.json` once projects are open-sourced.
+- Links and resume: listed in the "Links" table in section 6. Resume is the Thoughtworks CV only.
+- Barista: generic character for now. It can be changed later by regenerating the image and video.
+- Metrics: only high-level details, taken from the CV (already public). No client-specific detail beyond what the CV says.
 
 ### Still open
-- Personal or open-source projects to feature (the CV lists work highlights only)?
-- Preferred links: GitHub, LinkedIn, email, resume PDF.
-- Barista: resemble the owner or a generic character?
-- Are the employer and client metrics cleared for public display?
-- Two CV entries are truncated (MontyCloud Pod Clusters 1 and 2, and T-M Extn 2). Provide the full text.
-- AWS Cloud Practitioner and Certified API Designer: verify links, or leave them out?
+- Truncated CV entries: you said you'll provide the full text. The PDF itself is cut off, so it must come from you. Needed for MontyCloud Pod Clusters 1 and 2 ("…historical billing safegu") and T-M Extn 2 ("…Strengthened data integrity and operational hygiene through").
+- Source of truth: the Thoughtworks CV (current) is used for content. The older personal resume (Jul 2025) says Bangalore, 6 years and Pluralsight "Present", so those details are not used. Only additions from it are used: education, 98% test coverage and Swagger docs at Pluralsight, and its extra tools in Skills. Confirm this is right.
+- Pluralsight dates: the CV ends it on 8 Jul 2025, the old resume says "Present". The plan follows the CV.
+- Public API Designer verify link, if you have one.
