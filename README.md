@@ -40,7 +40,8 @@
 ### ⚙️ Flight Loadout
 
 <!-- FLIGHT_LOADOUT:START -->
-**Languages & Backend Frameworks**  
+**Languages & Backend Frameworks**
+
 ![Python](https://img.shields.io/badge/Python-0b1020?style=for-the-badge&logo=python&logoColor=FFD43B)
 ![Rust](https://img.shields.io/badge/Rust-0b1020?style=for-the-badge&logo=rust&logoColor=dea584)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0b1020?style=for-the-badge&logo=fastapi&logoColor=009688)
@@ -51,6 +52,7 @@
 ![Flutter](https://img.shields.io/badge/Flutter-0b1020?style=for-the-badge&logo=flutter&logoColor=54C5F8)
 
 **Cloud, Data & Infrastructure**  
+
 ![AWS](https://img.shields.io/badge/AWS-0b1020?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI%2BPHBhdGggZD0iTTcgMTMuNWEzLjUgMy41IDAgMCAxIC40LTdBNC41IDQuNSAwIDAgMSAxNiA3LjVhMyAzIDAgMCAxIC41IDZIN3oiIGZpbGw9IiNGRjk5MDAiLz48cGF0aCBkPSJNNC41IDE2LjVjNC41IDMgMTAuNSAzIDE1IDAiIHN0cm9rZT0iI0ZGOTkwMCIgc3Ryb2tlLXdpZHRoPSIxLjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xNy4yIDE1LjZsMi41LjgtLjkgMi40IiBzdHJva2U9IiNGRjk5MDAiIHN0cm9rZS13aWR0aD0iMS43IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 ![Docker](https://img.shields.io/badge/Docker-0b1020?style=for-the-badge&logo=docker&logoColor=2496ED)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0b1020?style=for-the-badge&logo=postgresql&logoColor=4169E1)
@@ -61,6 +63,7 @@
 ![Linux](https://img.shields.io/badge/Linux-0b1020?style=for-the-badge&logo=linux&logoColor=FCC624)
 
 **Tools**  
+
 ![Postman](https://img.shields.io/badge/Postman-0b1020?style=for-the-badge&logo=postman&logoColor=FF6C37)
 ![Swagger](https://img.shields.io/badge/Swagger-0b1020?style=for-the-badge&logo=swagger&logoColor=85EA2D)
 ![Figma](https://img.shields.io/badge/Figma-0b1020?style=for-the-badge&logo=figma&logoColor=F24E1E)
