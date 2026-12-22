@@ -33,6 +33,7 @@ jobs:
           GITHUB_USERNAME: ${{ github.repository_owner }}
           INCLUDE_PRIVATE_REPOS: ${{ vars.INCLUDE_PRIVATE_REPOS }}
           PRIVATE_REPO_ALLOWLIST: ${{ vars.PRIVATE_REPO_ALLOWLIST }}
+          PRIVATE_COMMIT_MODE: ${{ vars.PRIVATE_COMMIT_MODE }}
           ACTIVE_DAYS: ${{ vars.ACTIVE_DAYS }}
           MAX_ACTIVE_REPOS: ${{ vars.MAX_ACTIVE_REPOS }}
         run: python3 scripts/generate_profile_cards.py --out-dir assets --readme README.md

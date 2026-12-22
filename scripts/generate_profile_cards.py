@@ -337,13 +337,74 @@ def fetch_repo_manifests(username: str, token: str, repo_names: list[str]) -> di
     return manifests
 
 
-def _format_short_date(iso_ts: str) -> str:
-    """Format an ISO timestamp as 'Mon DD' (e.g. 'Dec 21')."""
+_SHORT_LANG_CODES: dict[str, str] = {
+    "python": "py",
+    "kotlin": "kt",
+    "rust": "rs",
+    "typescript": "ts",
+    "javascript": "js",
+    "markdown": "md",
+    "shell": "sh",
+    "c++": "cpp",
+    "c#": "cs",
+    "objective-c": "objc",
+}
+
+_PRIVATE_COMMIT_LABELS: dict[str, str] = {
+    "feat": "Shipped new feature",
+    "fix": "Resolved bug fix",
+    "refactor": "Refactored module internals",
+    "perf": "Performance optimization",
+    "docs": "Updated documentation",
+    "test": "Added / updated tests",
+    "style": "UI / style polish",
+    "chore": "Maintenance & tooling update",
+    "ci": "CI pipeline update",
+    "build": "Build configuration update",
+    "revert": "Reverted prior change",
+    "merge": "Merged branch update",
+}
+
+_CONVENTIONAL_PREFIX_RE = re.compile(
+    r"^(feat|fix|refactor|perf|docs|test|style|chore|ci|build|revert)(?:\([^)]*\))?!?:\s*",
+    re.I,
+)
+_MERGE_PREFIX_RE = re.compile(r"^merge\b", re.I)
+
+
+def mask_commit_message(headline: str) -> str:
+    """Return a non-sensitive summary derived strictly from commit prefix."""
+    cleaned = headline.strip()
+    match = _CONVENTIONAL_PREFIX_RE.match(cleaned)
+    if match:
+        return _PRIVATE_COMMIT_LABELS[match.group(1).lower()]
+    if _MERGE_PREFIX_RE.match(cleaned):
+        return _PRIVATE_COMMIT_LABELS["merge"]
+    return "Encrypted update"
+
+
+def mask_repo_label(repo_node: dict[str, Any]) -> str:
+    """Build an anonymous private repo pill using only its primary language."""
+    edges = (repo_node.get("languages") or {}).get("edges") or []
+    if edges:
+        lang_name = (edges[0].get("node") or {}).get("name") or ""
+        if lang_name:
+            lower = lang_name.lower()
+            short = _SHORT_LANG_CODES.get(lower, re.sub(r"[^a-z0-9+]", "", lower)[:6])
+            if short:
+                return f"private · {short}"
+    return "private"
+
+
+def _format_short_date(iso_ts: str, current_year: int | None = None) -> str:
+    """Format an ISO timestamp as 'Mon DD', or \"Mon 'YY\" for earlier years."""
     if not iso_ts:
         return ""
     try:
-        parsed = dt.datetime.fromisoformat(iso_ts.replace("Z", "+00:00"))
-        return parsed.astimezone(dt.timezone.utc).strftime("%b %d").replace(" 0", " ")
+        parsed = dt.datetime.fromisoformat(iso_ts.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+        if current_year is not None and parsed.year != current_year:
+            return parsed.strftime("%b '%y")
+        return parsed.strftime("%b %d").replace(" 0", " ")
     except ValueError:
         return iso_ts[:10]
 
@@ -353,35 +414,46 @@ def fetch_recent_commits(
     token: str,
     repo_nodes: list[dict[str, Any]],
     *,
+    include_private_repos: bool = False,
     private_allowlist: set[str] | None = None,
+    private_commit_mode: str = "masked",
+    current_year: int | None = None,
     limit: int = 5,
 ) -> list[dict[str, Any]]:
-    """Fetch the latest non-bot commits across public and allowlisted private repos."""
+    """Fetch the latest non-bot commits, masking unallowlisted private repos by default."""
     allowlist = private_allowlist or set()
     allow_all_private = "*" in allowlist
-    candidates = [
-        node
-        for node in repo_nodes
-        if not node.get("isArchived")
-        and (
-            not node.get("isPrivate")
-            or allow_all_private
-            or node["name"].lower() in allowlist
-        )
-    ][:10]
+    mode = (private_commit_mode or "masked").strip().lower()
+    if mode not in {"masked", "off"}:
+        mode = "masked"
+
+    candidates = []
+    for node in repo_nodes:
+        if node.get("isArchived"):
+            continue
+        is_private = bool(node.get("isPrivate"))
+        if is_private:
+            is_allowlisted = allow_all_private or node["name"].lower() in allowlist
+            if not is_allowlisted and (not include_private_repos or mode == "off"):
+                continue
+        candidates.append(node)
+    candidates = candidates[:10]
     if not candidates:
         return []
 
     var_defs = ["$owner: String!"]
     variables: dict[str, Any] = {"owner": username}
     fields: list[str] = []
-    repo_meta: dict[str, bool] = {}
+    repo_meta: dict[str, tuple[bool, bool, str]] = {}
 
     for idx, node in enumerate(candidates):
         var_name = f"c{idx}"
         var_defs.append(f"${var_name}: String!")
         variables[var_name] = node["name"]
-        repo_meta[var_name] = bool(node.get("isPrivate"))
+        is_private = bool(node.get("isPrivate"))
+        is_allowlisted = allow_all_private or node["name"].lower() in allowlist
+        should_mask = is_private and not is_allowlisted
+        repo_meta[var_name] = (is_private, should_mask, mask_repo_label(node))
         fields.append(
             f"""
             {var_name}: repository(owner: $owner, name: ${var_name}) {{
@@ -393,6 +465,8 @@ def fetch_recent_commits(
                       nodes {{
                         messageHeadline
                         committedDate
+                        additions
+                        deletions
                         url
                         author {{
                           name
@@ -416,7 +490,7 @@ def fetch_recent_commits(
     commits: list[dict[str, Any]] = []
     data = body.get("data", {})
     username_lower = username.lower()
-    for var_name, is_private in repo_meta.items():
+    for var_name, (is_private, should_mask, masked_label) in repo_meta.items():
         repo = data.get(var_name)
         if not repo:
             continue
@@ -434,14 +508,19 @@ def fetch_recent_commits(
             if author_login and author_login != username_lower:
                 continue
             committed_date = item.get("committedDate") or ""
+            additions = int(item.get("additions") or 0)
+            deletions = int(item.get("deletions") or 0)
             commits.append(
                 {
-                    "repo": repo["name"],
-                    "message": headline or "commit",
+                    "repo": masked_label if should_mask else repo["name"],
+                    "message": mask_commit_message(headline) if should_mask else (headline or "commit"),
                     "committedDate": committed_date,
-                    "date": _format_short_date(committed_date),
-                    "url": item.get("url") or "",
+                    "date": _format_short_date(committed_date, current_year=current_year),
+                    "url": "" if should_mask else (item.get("url") or ""),
                     "isPrivate": is_private,
+                    "masked": should_mask,
+                    "additions": additions,
+                    "deletions": deletions,
                 }
             )
 
@@ -455,6 +534,7 @@ def fetch_github_data(
     *,
     include_private_repos: bool = False,
     private_allowlist: set[str] | None = None,
+    private_commit_mode: str = "masked",
 ) -> dict[str, Any]:
     """Fetch contribution calendar and profile metadata via GitHub GraphQL API."""
     today_utc = dt.datetime.now(dt.timezone.utc).date()
@@ -488,7 +568,10 @@ def fetch_github_data(
         username,
         token,
         repo_nodes,
+        include_private_repos=include_private_repos,
         private_allowlist=private_allowlist,
+        private_commit_mode=private_commit_mode,
+        current_year=today_utc.year,
     )
     return normalize_user_data(
         user,
@@ -662,11 +745,11 @@ def build_demo_data(username: str) -> dict[str, Any]:
         ],
         "manifests": {},
         "recentCommits": [
-            {"repo": "Wordsmith", "message": "feat: add streaming markdown diff view", "committedDate": f"{today.isoformat()}T09:12:00Z", "date": today.strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
-            {"repo": "Wordsmith", "message": "perf: reduce parser memory footprint", "committedDate": f"{(today - dt.timedelta(days=1)).isoformat()}T18:40:00Z", "date": (today - dt.timedelta(days=1)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
-            {"repo": "SwarajJalkote", "message": "feat: auto-update Flight Loadout from repos", "committedDate": f"{(today - dt.timedelta(days=2)).isoformat()}T14:22:00Z", "date": (today - dt.timedelta(days=2)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
-            {"repo": "Wordsmith", "message": "fix: preserve cursor across buffer reloads", "committedDate": f"{(today - dt.timedelta(days=4)).isoformat()}T11:05:00Z", "date": (today - dt.timedelta(days=4)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
-            {"repo": "whatif_estimator", "message": "docs: clarify ECS Fargate cost model", "committedDate": f"{(today - dt.timedelta(days=6)).isoformat()}T16:18:00Z", "date": (today - dt.timedelta(days=6)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False},
+            {"repo": "private · kt", "message": "Shipped new feature", "committedDate": f"{today.isoformat()}T09:12:00Z", "date": today.strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": True, "masked": True, "additions": 184, "deletions": 42},
+            {"repo": "private · py", "message": "Resolved bug fix", "committedDate": f"{(today - dt.timedelta(days=1)).isoformat()}T18:40:00Z", "date": (today - dt.timedelta(days=1)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": True, "masked": True, "additions": 19, "deletions": 6},
+            {"repo": "SwarajJalkote", "message": "feat: auto-update Flight Loadout from repos", "committedDate": f"{(today - dt.timedelta(days=2)).isoformat()}T14:22:00Z", "date": (today - dt.timedelta(days=2)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": False, "masked": False, "additions": 0, "deletions": 0},
+            {"repo": "private · rs", "message": "Refactored module internals", "committedDate": f"{(today - dt.timedelta(days=4)).isoformat()}T11:05:00Z", "date": (today - dt.timedelta(days=4)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": True, "masked": True, "additions": 63, "deletions": 31},
+            {"repo": "private · md", "message": "Updated documentation", "committedDate": f"{(today - dt.timedelta(days=6)).isoformat()}T16:18:00Z", "date": (today - dt.timedelta(days=6)).strftime("%b %d").replace(" 0", " "), "url": "", "isPrivate": True, "masked": True, "additions": 28, "deletions": 4},
         ],
         "today": today.isoformat(),
         "year": today.year,
@@ -1010,10 +1093,50 @@ def render_flight_log_svg(data: dict[str, Any]) -> str:
         for idx, commit in enumerate(commits):
             cy = 95 + idx * 42
             delay = 0.08 + idx * 0.1
-            dot_color = "#22d3ee" if idx == 0 else "#4ade80"
-            repo_label = _truncate(commit.get("repo", "repo"), 18)
-            repo_width = max(56, min(148, len(repo_label) * 6.8 + 18))
-            max_msg_chars = max(24, int((372 - repo_width) / 6.6))
+            is_masked = bool(commit.get("masked"))
+            if is_masked:
+                dot_color = "#c084fc" if idx == 0 else "#a855f7"
+                pill_fill = "#170f28"
+                pill_stroke = "#4c1d95"
+                pill_text = "#c084fc"
+                repo_label = _truncate(commit.get("repo", "private"), 18)
+                repo_width = max(72, min(148, len(repo_label) * 6.5 + 32))
+                lock_svg = (
+                    f'<g transform="translate(76, {cy - 5})" fill="none" stroke="#c084fc" stroke-width="1.3">'
+                    f'<rect x="0.5" y="4" width="7" height="5.5" rx="1.2" fill="#c084fc" fill-opacity=".2"/>'
+                    f'<path d="M2 4V2.5a2 2 0 0 1 4 0V4" stroke-linecap="round"/>'
+                    f'</g>'
+                )
+                label_x = 68 + 16 + (repo_width - 16) / 2
+            else:
+                dot_color = "#22d3ee" if idx == 0 else "#4ade80"
+                pill_fill = "#0b1020"
+                pill_stroke = "#1e293b"
+                pill_text = "#22d3ee"
+                repo_label = _truncate(commit.get("repo", "repo"), 22)
+                repo_width = max(56, min(168, len(repo_label) * 6.6 + 18))
+                lock_svg = ""
+                label_x = 68 + repo_width / 2
+
+            additions = int(commit.get("additions") or 0)
+            deletions = int(commit.get("deletions") or 0)
+            show_diff = is_masked and (additions > 0 or deletions > 0)
+            diff_svg = ""
+            reserved_right = 56
+            if show_diff:
+                add_lbl = f"+{format_compact(additions)}"
+                del_lbl = f"−{format_compact(deletions)}"
+                diff_svg = (
+                    f'<text x="478" y="{cy + 4}" text-anchor="end" '
+                    f'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="10">'
+                    f'<tspan fill="#4ade80" fill-opacity=".85">{html.escape(add_lbl)}</tspan>'
+                    f'<tspan fill="#475569"> </tspan>'
+                    f'<tspan fill="#f87171" fill-opacity=".85">{html.escape(del_lbl)}</tspan>'
+                    f'</text>'
+                )
+                reserved_right = 122
+
+            max_msg_chars = max(20, int((418 - repo_width - (reserved_right - 56)) / 6.5))
             msg = _truncate(commit.get("message", "commit"), max_msg_chars)
             date_lbl = commit.get("date", "")
             msg_x = 68 + repo_width + 10
@@ -1022,13 +1145,15 @@ def render_flight_log_svg(data: dict[str, Any]) -> str:
                 f'<circle cx="48" cy="{cy}" r="5" fill="{dot_color}"/>'
                 f'<circle cx="48" cy="{cy}" r="9" fill="{dot_color}" fill-opacity=".16"/>'
                 f'<rect x="68" y="{cy - 12}" width="{repo_width:.1f}" height="24" rx="6" '
-                f'fill="#0b1020" stroke="#1e293b"/>'
-                f'<text x="{68 + repo_width / 2:.1f}" y="{cy + 4}" text-anchor="middle" '
-                f'fill="#22d3ee" font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" '
+                f'fill="{pill_fill}" stroke="{pill_stroke}"/>'
+                f'{lock_svg}'
+                f'<text x="{label_x:.1f}" y="{cy + 4}" text-anchor="middle" '
+                f'fill="{pill_text}" font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" '
                 f'font-size="10.5" font-weight="600">{html.escape(repo_label)}</text>'
                 f'<text x="{msg_x:.1f}" y="{cy + 4}" fill="#e2e8f0" '
                 f'font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Helvetica Neue\',sans-serif" '
                 f'font-size="13" font-weight="500">{html.escape(msg)}</text>'
+                f'{diff_svg}'
                 f'<text x="536" y="{cy + 4}" text-anchor="end" fill="#64748b" '
                 f'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" '
                 f'font-size="11">{html.escape(date_lbl)}</text>'
@@ -1039,10 +1164,10 @@ def render_flight_log_svg(data: dict[str, Any]) -> str:
             '<rect x="36" y="84" width="500" height="192" rx="12" fill="#0b1020" stroke="#1e293b" stroke-dasharray="4 4"/>'
             '<text x="286" y="172" text-anchor="middle" fill="#94a3b8" '
             'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="12">'
-            'No public or allowlisted commits yet</text>'
+            'No recent commits found</text>'
             '<text x="286" y="196" text-anchor="middle" fill="#64748b" '
             'font-family="ui-monospace,SFMono-Regular,\'SF Mono\',Menlo,Consolas,monospace" font-size="11">'
-            'Set PRIVATE_REPO_ALLOWLIST to include private repos</text>'
+            'Ensure METRICS_TOKEN can read your active repositories</text>'
         )
 
     best_label = f"{best_streak} day" if best_streak == 1 else f"{best_streak} days"
@@ -1465,6 +1590,7 @@ def main() -> None:
         default=bool(metrics_token),
     )
     private_allowlist = parse_allowlist(os.environ.get("PRIVATE_REPO_ALLOWLIST"))
+    private_commit_mode = (os.environ.get("PRIVATE_COMMIT_MODE") or "masked").strip().lower()
     active_days = int(os.environ.get("ACTIVE_DAYS") or "90")
     max_active_repos = int(os.environ.get("MAX_ACTIVE_REPOS") or "3")
 
@@ -1477,6 +1603,7 @@ def main() -> None:
             token,
             include_private_repos=include_private,
             private_allowlist=private_allowlist,
+            private_commit_mode=private_commit_mode,
         )
         mode = "live"
 
