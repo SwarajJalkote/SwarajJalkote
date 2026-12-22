@@ -22,7 +22,7 @@ A non-scrollable, full-viewport, 2D pixel-art Japanese cafe seen from the front.
 |---|---|---|
 | Barista (stylized, bearded, cap) | About Me | Senior Consultant, 7 yrs, backend, event-driven, cloud-native. Moving toward AI architecture and Evals. |
 | Chalkboard menu | Skills | "Menu" categories: Backend (Python, FastAPI, Flask, Django), Data and Streaming (Kafka, Postgres, MySQL, Redis, Snowflake), Cloud and DevOps (AWS, Terraform, Docker, CI/CD), AI (Claude, Evals, Agentic, Context Engineering) |
-| Coffee jar shelf, one jar per employer | Experience | Thoughtworks/MontyCloud, Pluralsight, Deloitte, TCS. Each opens a timeline card with highlights and metrics. |
+| Coffee jar shelf, one jar per employer | Experience | Thoughtworks, Pluralsight, Deloitte, TCS. Each opens a timeline card with highlights and metrics. |
 | Glass food display case | Projects | Personal projects only, empty for now. Shows an empty-state ("fresh batch baking, open-source projects coming soon") until entries are added. |
 | Framed certificates | Certifications | 4 Anthropic Claude certs (Credly), AWS Cloud Practitioner (Credly), API Designer (API Academy) |
 | Maneki-neko | Impact stats | 90%+, 75%, 60%→95% coverage, 30+ APIs, as a count-up |
@@ -146,11 +146,23 @@ Every tab opens a full-screen panel over the live cafe. The panel and the nav sh
 | **Links & Contact** | Link cards for the items in "Links" below (laptop and postbox hotspots open this). Resume download is the open book. |
 
 ### Experience timeline
-- Horizontal wooden rail with a lantern or coffee-cup node per role, oldest to newest: TCS (2019) → Deloitte (2022) → Pluralsight (2023) → Thoughtworks/MontyCloud (2025–26).
+- Horizontal wooden rail with a lantern or coffee-cup node per role, oldest to newest: TCS (2019) → Deloitte (2022) → Pluralsight (2023) → Thoughtworks (2025–26).
 - It moves: drag, arrow keys, mouse wheel or prev/next buttons slide the rail, and the active node scales up and expands into a card. A small marker (a coffee drop or the cat) travels along the rail between nodes.
 - Each card shows the role, dates, location, domain, 3–4 highlights with metrics, and skills tags.
-- Thoughtworks is one node containing its engagements as a mini sub-timeline (AWS Pod, Extn 1 FY26, T-M Extn 2, Pod Clusters 1 and 2).
+- Thoughtworks is one node containing its engagements as a mini sub-timeline, with no client or product names (see "Thoughtworks engagements" below).
 - On narrow screens, switch to a vertical timeline.
+
+### Thoughtworks engagements (client-anonymous copy)
+All client work appears under Thoughtworks. Never show the client or product name (including "MSP" and any client-specific project names). Describe it as a cloud management software provider ("Technology - Software and Infrastructure", as in the CV). The truncated CV sentences are simply dropped, so no information is guessed.
+
+| Stage | Dates | Copy |
+|---|---|---|
+| **Platform Engineering Pods** | Sep–Dec 2026 | Scaled a cloud billing platform into a policy-driven billing management system (Python, SQLAlchemy, MySQL, AWS). Built the services behind pricing plans and pricing rules: CRUD APIs, discovery pipelines, service catalog synchronization, and asynchronous batch rule deployment with execution tracking, failure reporting and automated retries. Implemented pricing validations across multiple scopes (rate rounding, conflict detection, free-tier policies). |
+| **AWS Platform Engineering Extension** | Apr–Sep 2026 | Delivered three zero-to-one capabilities for the platform: billing transfer, pricing plans and custom line items, covering the full backend lifecycle, event-driven discovery, cost summary APIs and automated account association. Extended the cost-reporting pipeline with 18 additional attributes, built aggregation for six AWS security posture metrics, and enabled customer-managed cost report integrations for enterprise onboarding. |
+| **AWS Pod Extension** | Jan–Mar 2026 | Resolved a critical workload-execution bottleneck (33,000+ uncontrolled Lambda/ECS invocations, ~90% database CPU) with a queue-driven execution-control architecture: concurrency throttling, customer-level fairness, automated retries and failure recovery. Built foundational backend services, APIs and data models under strict TDD with AI-assisted workflows. |
+| **AWS Pod** | Aug–Dec 2025 | Backend engineering on AWS (Python, SQLAlchemy, MySQL): event-driven microservices, application execution flows, API design, TDD and production release practices, laying the foundations for scalable multi-tenant workloads. (Merges the Developer, Infrastructure Engineer and "held for projects" entries, whose dates overlap.) |
+
+Grade: Senior Consultant, Hyderabad, India, for all stages.
 
 ### Certifications
 - Lives in the Skills tab as a sub-section, and the framed certificate on the wall deep-links to it (`#skills/certifications`).
@@ -220,10 +232,10 @@ Use `cafe-master.png` as the first frame and ask for one region at a time, with 
 - Projects: personal projects only. The tab ships empty with an empty-state and fills from `projects.json` once projects are open-sourced.
 - Links and resume: listed in the "Links" table in section 6. Resume is the Thoughtworks CV only.
 - Barista: generic character for now. It can be changed later by regenerating the image and video.
-- Metrics: only high-level details, taken from the CV (already public). No client-specific detail beyond what the CV says.
+- Metrics: only high-level details, taken from the CV (already public). No client names or client-specific detail; client work is shown under Thoughtworks only.
+- Truncated CV entries: no longer needed. The cut-off sentence fragments are dropped from the site copy.
 
 ### Still open
-- Truncated CV entries: you said you'll provide the full text. The PDF itself is cut off, so it must come from you. Needed for MontyCloud Pod Clusters 1 and 2 ("…historical billing safegu") and T-M Extn 2 ("…Strengthened data integrity and operational hygiene through").
 - Source of truth: the Thoughtworks CV (current) is used for content. The older personal resume (Jul 2025) says Bangalore, 6 years and Pluralsight "Present", so those details are not used. Only additions from it are used: education, 98% test coverage and Swagger docs at Pluralsight, and its extra tools in Skills. Confirm this is right.
 - Pluralsight dates: the CV ends it on 8 Jul 2025, the old resume says "Present". The plan follows the CV.
 - Public API Designer verify link, if you have one.
